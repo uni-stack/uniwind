@@ -13,4 +13,4 @@ type UniwindConfig = {
     isTV?: boolean
 }
 
-export declare function withUniwindConfig(config: MetroConfig, options: UniwindConfig): MetroConfig
+export declare function withUniwindConfig<T extends MetroConfig>(config: T, options: UniwindConfig): T
