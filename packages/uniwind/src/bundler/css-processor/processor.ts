@@ -256,6 +256,7 @@ export class ProcessorBuilder {
 
         if (rule.type === 'style') {
             const previousRoot = this.declarationConfig.root
+            const previousClassName = this.declarationConfig.className
             const nestedSpecificity = Math.max(...rule.value.selectors.map(selector => getSpecificity(selector, parentSpecificity)))
 
             rule.value.selectors.forEach(selector => {
@@ -277,9 +278,9 @@ export class ProcessorBuilder {
                 const [maybeClassNameSelector] = selector
                 const newClassName = maybeClassNameSelector?.type === 'class' ? maybeClassNameSelector.name : undefined
                 this.declarationConfig.root = newClassName === undefined ? previousRoot : false
+                this.declarationConfig.className = newClassName ?? previousClassName
 
                 if (newClassName !== undefined) {
-                    this.declarationConfig.className = newClassName
                     this.stylesheets[newClassName] ??= []
                     this.stylesheets[newClassName].push(this.getStyleTemplate())
 
@@ -321,6 +322,7 @@ export class ProcessorBuilder {
                 })
             })
             this.declarationConfig.root = previousRoot
+            this.declarationConfig.className = previousClassName
 
             return
         }
