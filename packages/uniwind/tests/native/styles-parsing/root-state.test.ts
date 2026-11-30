@@ -86,3 +86,26 @@ describe(':root parser state', () => {
         expect(processor.vars.width).toBeUndefined()
     })
 })
+
+describe('class parser state', () => {
+    const themes = ':root:where(.light, .light *) { --x: 1px; } :root:where(.dark, .dark *) { --x: 2px; }'
+
+    test.each([
+        ['layer', `@layer theme { .dark { width: 42px; } ${themes} }`],
+        ['supports', `@supports (display: grid) { .dark { width: 42px; } ${themes} }`],
+        ['media nested in a layer', `@layer theme { .dark { width: 42px; } @media (min-width: 1px) { ${themes} } }`],
+    ])('does not leak into the next theme root rules in a %s', (_name, css) => {
+        const processor = compile(css)
+
+        expect(processor.scopedVars['__uniwind-theme-light']).toHaveProperty('--x')
+        expect(processor.scopedVars['__uniwind-theme-dark']).toHaveProperty('--x')
+        expect(processor.stylesheets.dark.map(({ style }) => style)).toEqual([{ width: 42 }])
+    })
+
+    test('does not leak into the next selector of a list', () => {
+        const processor = compile('.dark, :root:where(.dark, .dark *) { --x: 2px; }')
+
+        expect(processor.scopedVars['__uniwind-theme-dark']).toHaveProperty('--x')
+        expect(processor.stylesheets.dark).toHaveLength(1)
+    })
+})
