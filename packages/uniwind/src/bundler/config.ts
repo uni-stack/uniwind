@@ -45,6 +45,16 @@ export class UniwindBundlerConfig {
         return new UniwindBundlerConfig(config, Platform.Web)
     }
 
+    static fromNitroUIConfig(config: UniwindMetroConfig | undefined, platform: Platform) {
+        if (typeof config?.cssEntryFile === 'undefined') {
+            throw new Error(
+                'Uniwind: You need to pass css entry file to the NitroUI bundler plugin, e.g. ["uniwind/nitro-ui", { "cssEntryFile": "./global.css" }] in app.json bundler.plugins',
+            )
+        }
+
+        return new UniwindBundlerConfig(config, platform)
+    }
+
     static fromCliConfig(config: UniwindConfig) {
         if (typeof config.cssEntryFile === 'undefined') {
             throw new Error(

@@ -24,7 +24,7 @@ Core user-facing features:
 
 Supported platforms: iOS, Android, web, Android TV, and Apple TV. Other React Native targets are out of scope until tests and docs explicitly cover them.
 
-NitroUI is alpha: apps import `uniwind` as React Native apps do and register the `uniwind/nitro-ui` bundler plugin. `Uniwind`, the hooks, `ScopedTheme`, and `LayoutDirection` (context only) work; there is no CSS bundling and there are no component bindings yet. Without bundled CSS there are no theme variables, so `ScopedVariables` values are not read yet.
+NitroUI is alpha: apps import `uniwind` and their CSS entry as React Native apps do, and register the `uniwind/nitro-ui` bundler plugin with the same options as `withUniwindConfig`. `Uniwind`, the hooks, `ScopedTheme`, `ScopedVariables`, and `LayoutDirection` (context only) work; there are no component bindings yet.
 
 ## Package Boundaries
 
@@ -61,7 +61,7 @@ Package subpath exports:
 - `uniwind/metro`: Metro adapter.
 - `uniwind/vite`: Vite plugin.
 - `uniwind/types`: generated/user-facing type support.
-- `uniwind/nitro-ui`: NitroUI bundler plugin, listed under `bundler.plugins` in the app's `app.json`. NitroUI apps bundle Uniwind from its published source: the plugin resolves `uniwind` to `src/index.ts` behind an import that installs the NitroUI host, and resolves Uniwind's own relative imports to `.nitro.*` files, then `.native.*` files (as on Metro), so the native config/store/hooks are used and RN-only modules can have NitroUI variants (`LayoutDirection.nitro.tsx`). Without it the web variants and `react-native` imports are bundled. Types are the regular package declarations. CSS compilation will belong here. `nitro-ui-core` and `nitro-ui-renderer` are optional peer dependencies.
+- `uniwind/nitro-ui`: NitroUI bundler plugin, listed under `bundler.plugins` in the app's `app.json` with its options (`cssEntryFile`, `extraThemes`, `dtsFile`, `polyfills`, paths relative to the app root). NitroUI apps bundle Uniwind from its published source: the plugin resolves `uniwind` to `src/index.ts` behind an import that installs the NitroUI host, and resolves Uniwind's own relative imports to `.nitro.*` files, then `.native.*` files (as on Metro), so the native config/store/hooks are used and RN-only modules can have NitroUI variants (`LayoutDirection.nitro.tsx`). Without it the web variants and `react-native` imports are bundled. Types are the regular package declarations. Like Metro on native, it compiles the CSS entry into a module that imports `uniwind` and calls `Uniwind.__reinit`; in dev it watches imported stylesheets and every file Tailwind scans, so class changes rebuild the styles. `nitro-ui-core` and `nitro-ui-renderer` are optional peer dependencies.
 - NitroUI 0.2.1 has no app bundler plugins, so the workspace patches in two open NitroUI PRs, adapted to 0.2.1 (`patches/`): margelo/nitro-ui#927 (app.json `bundler.plugins` and the `nitro-ui` export condition, across `nitro-ui-bundler`, `nitro-ui-cli` and `nitro-ui-harness`) and margelo/nitro-ui#929 (`ViewPropsExtension` in `nitro-ui-renderer`). Drop the patches once a NitroUI release includes them; until then NitroUI support needs them.
 
 Stability policy: public package and subpath exports are semver-stable. Generated artifact internals are implementation details unless explicitly documented, with two notable user-facing surfaces: generated theme typings and the package `style` export (`uniwind.css`).

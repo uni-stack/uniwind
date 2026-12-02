@@ -3,10 +3,11 @@ import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { Image, TapGestureRecognizer, Text, useColorScheme, View } from 'nitro-ui-renderer'
 import { useMemo } from 'react'
-import { useUniwind } from 'uniwind'
+import { useCSSVariable, useUniwind } from 'uniwind'
 import exploreIcon from './assets/icons/explore.svg'
 import homeIcon from './assets/icons/home.svg'
 import logo from './assets/logo.svg'
+import './global.css'
 
 const Tab = createBottomTabNavigator()
 // Android and iOS before 26 have no glass, so buttons get a plain background there.
@@ -15,6 +16,7 @@ const buttonBackground = isLiquidGlassSupported ? undefined : 'rgba(120, 120, 12
 function HomeScreen() {
     const colorScheme = useColorScheme()
     const { theme, hasAdaptiveThemes } = useUniwind()
+    const primary = useCSSVariable('--color-primary')
     return (
         <View layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
             <Image image={logo} layout={{ width: 176, height: 80, marginBottom: 16 }} />
@@ -24,6 +26,7 @@ function HomeScreen() {
                 Uniwind theme: {theme}
                 {hasAdaptiveThemes ? ' (system)' : ''}
             </Text>
+            <Text color={0x666666ff} layout={{ marginTop: 8 }}>--color-primary: {String(primary)}</Text>
         </View>
     )
 }
