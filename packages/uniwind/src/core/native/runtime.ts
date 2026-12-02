@@ -1,22 +1,20 @@
-import { Appearance, Dimensions, I18nManager, PixelRatio, StyleSheet } from 'react-native'
 import { ColorScheme, Orientation } from '../../common/consts'
+import { getHost } from '../host'
 import type { UniwindRuntime as UniwindRuntimeType } from '../types'
-import { colorMix, lightDark, parseColor, platformColor } from './native-utils'
+import { colorMix, lightDark, parseColor } from './native-utils'
 
-const window = Dimensions.get('window')
-const initialColorScheme = Appearance.getColorScheme() ?? ColorScheme.Light
-
+// Platform values are filled in by UniwindStore.attachHost
 export const UniwindRuntime = {
     screen: {
-        width: window.width,
-        height: window.height,
+        width: 0,
+        height: 0,
     },
-    colorScheme: initialColorScheme,
-    currentThemeName: initialColorScheme,
-    orientation: window.width > window.height ? Orientation.Landscape : Orientation.Portrait,
-    fontScale: value => value * PixelRatio.getFontScale(),
-    hairlineWidth: StyleSheet.hairlineWidth,
-    rtl: I18nManager.isRTL,
+    colorScheme: ColorScheme.Light,
+    currentThemeName: ColorScheme.Light,
+    orientation: Orientation.Portrait,
+    fontScale: value => value * getHost().fontScale(),
+    hairlineWidth: 0,
+    rtl: false,
     insets: {
         top: 0,
         left: 0,
@@ -24,9 +22,9 @@ export const UniwindRuntime = {
         right: 0,
     },
     colorMix,
-    pixelRatio: value => value * PixelRatio.get(),
+    pixelRatio: value => value * getHost().pixelRatio(),
     cubicBezier: () => '',
     lightDark,
     parseColor,
-    platformColor,
+    platformColor: (iosNames, androidNames, fallback) => getHost().platformColor(iosNames, androidNames, fallback),
 } as UniwindRuntimeType

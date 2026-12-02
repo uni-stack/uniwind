@@ -1,6 +1,6 @@
 import { StyleDependency } from '../../common/consts'
-import { Uniwind } from '../../core'
 import { UniwindListener } from '../../core/listener'
+import { Uniwind } from '../../platforms/react-native'
 import './metro-injected'
 
 type UniwindWithThemes = {

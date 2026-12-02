@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useReducer, useRef } from 'react'
-import { Platform } from 'react-native'
 import { StyleDependency } from '../../common/consts'
 import { arrayEquals } from '../../common/utils'
 import { useUniwindContext } from '../../core/context'
+import { getHost } from '../../core/host'
 import { UniwindListener } from '../../core/listener'
 import { Logger } from '../../core/logger'
 import type { UniwindContextType } from '../../core/types'
@@ -12,7 +12,7 @@ let warned = false
 
 const logDevError = (name: string) => {
     // Silent warnings for SSR
-    if (Platform.OS === 'web' && (typeof document === 'undefined' || typeof window === 'undefined')) {
+    if (getHost().platform === 'web' && (typeof document === 'undefined' || typeof window === 'undefined')) {
         return
     }
 

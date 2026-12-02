@@ -10,8 +10,10 @@ import { UniwindConfigBuilder as UniwindConfigBuilderBase } from './config.commo
 class UniwindConfigBuilder extends UniwindConfigBuilderBase {
     private stylesFingerprint: string | undefined
 
-    constructor() {
-        super()
+    protected attachHost() {
+        UniwindStore.attachHost()
+        super.attachHost()
+        // The runtime keeps its own copy of the theme, so sync it once the config has settled on one
         UniwindStore.runtime.currentThemeName = this.currentTheme
     }
 

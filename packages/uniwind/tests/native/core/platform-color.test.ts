@@ -1,14 +1,14 @@
-import type * as NativeUtils from '../../../src/core/native/native-utils'
+import type { UniwindHost } from '../../../src/core/host'
 
 const loadPlatformColor = (os: 'ios' | 'android', takesFallback: boolean) => {
-    let platformColor: typeof NativeUtils.platformColor | undefined
+    let platformColor: UniwindHost['platformColor'] | undefined
 
     jest.isolateModules(() => {
         const { Platform } = require('react-native')
 
         Platform.OS = os
-        jest.doMock('../../../src/core/reactNativeVersion', () => ({ isReactNativeAtLeast: () => takesFallback }))
-        platformColor = require('../../../src/core/native/native-utils').platformColor
+        jest.doMock('../../../src/platforms/react-native/reactNativeVersion', () => ({ isReactNativeAtLeast: () => takesFallback }))
+        platformColor = require('../../../src/platforms/react-native/host').reactNativeHost.platformColor
     })
 
     return platformColor!
@@ -16,7 +16,7 @@ const loadPlatformColor = (os: 'ios' | 'android', takesFallback: boolean) => {
 
 describe('platformColor', () => {
     afterEach(() => {
-        jest.dontMock('../../../src/core/reactNativeVersion')
+        jest.dontMock('../../../src/platforms/react-native/reactNativeVersion')
     })
 
     test('names an Android resource with the appearance it was resolved in', () => {

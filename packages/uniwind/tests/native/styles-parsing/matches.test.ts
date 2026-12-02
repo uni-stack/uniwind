@@ -263,7 +263,11 @@ describe('Generated style match functions', () => {
 })
 
 describe('Generated match functions in the native store', () => {
-    const originalScreen = UniwindStore.runtime.screen
+    let originalScreen = UniwindStore.runtime.screen
+
+    beforeEach(() => {
+        originalScreen = UniwindStore.runtime.screen
+    })
 
     afterEach(() => {
         UniwindStore.runtime.screen = originalScreen

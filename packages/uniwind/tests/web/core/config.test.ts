@@ -65,13 +65,13 @@ describe('Uniwind web config', () => {
 })
 
 describe('Uniwind web config initial theme', () => {
-    // The theme is adopted in the constructor, so the module has to be loaded
+    // The theme is adopted when the host is installed, so the module has to be loaded
     // after <html> already carries the class
     const loadUniwind = async (rootClassName: string) => {
         document.documentElement.className = rootClassName
         vi.resetModules()
 
-        const module = await import('../../../src/core/config/config')
+        const module = await import('../../../src/platforms/react-native')
         return module.Uniwind
     }
 
@@ -91,5 +91,28 @@ describe('Uniwind web config initial theme', () => {
 
         expect(instance.currentTheme).toBe('light')
         expect(instance.hasAdaptiveThemes).toBe(true)
+    })
+})
+
+describe('Uniwind web host installation', () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+        document.documentElement.className = ''
+    })
+
+    // Vite apps reach Uniwind only through the web components, never through the package entry
+    test('web components install the host and follow the system theme', async () => {
+        const { Appearance } = await import('react-native')
+
+        vi.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark')
+        document.documentElement.className = ''
+        vi.resetModules()
+
+        await import('../../../src/components/web/View')
+        const { Uniwind: instance } = await import('../../../src/core')
+
+        expect(instance.currentTheme).toBe('dark')
+        expect(instance.hasAdaptiveThemes).toBe(true)
+        expect(document.documentElement.classList.contains('dark')).toBe(true)
     })
 })

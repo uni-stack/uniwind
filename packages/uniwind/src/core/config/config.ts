@@ -14,8 +14,8 @@ type UniwindCSSRule = {
 class UniwindConfigBuilder extends UniwindConfigBuilderBase {
     private cssRules?: Array<UniwindCSSRule>
 
-    constructor() {
-        super()
+    protected attachHost() {
+        super.attachHost()
 
         if (typeof document === 'undefined') {
             return

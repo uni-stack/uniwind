@@ -15,7 +15,11 @@ const resolveAtWidth = (className: string, width: number) => {
 }
 
 describe('media query boundaries', () => {
-    const originalScreen = UniwindStore.runtime.screen
+    let originalScreen = UniwindStore.runtime.screen
+
+    beforeEach(() => {
+        originalScreen = UniwindStore.runtime.screen
+    })
 
     afterEach(() => {
         UniwindStore.runtime.screen = originalScreen
@@ -42,7 +46,11 @@ describe('media query boundaries', () => {
 })
 
 describe('media blocks shared by multiple utilities', () => {
-    const originalScreen = UniwindStore.runtime.screen
+    let originalScreen = UniwindStore.runtime.screen
+
+    beforeEach(() => {
+        originalScreen = UniwindStore.runtime.screen
+    })
 
     afterEach(() => {
         UniwindStore.runtime.screen = originalScreen

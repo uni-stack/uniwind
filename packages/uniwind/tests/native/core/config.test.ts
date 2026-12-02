@@ -49,6 +49,25 @@ describe('Uniwind native config', () => {
 
         expect(reinit).toHaveBeenCalledTimes(2)
     })
+    // https://github.com/uni-stack/uniwind/issues/760
+    test('resolves styles against the theme the config reports, when the system scheme changes during startup', () => {
+        jest.isolateModules(() => {
+            const { Appearance } = require('react-native')
+            const getColorScheme = jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark')
+            // Expo's startup modules load the components, and with them the store, before the app entry
+            const { UniwindStore: isolatedStore } = require('../../../src/core/native')
+
+            getColorScheme.mockReturnValue('light')
+
+            const { Uniwind: isolatedUniwind } = require('../../../src/platforms/react-native')
+
+            isolatedUniwind.setTheme('light')
+
+            expect(isolatedUniwind.currentTheme).toBe('light')
+            expect(isolatedStore.runtime.currentThemeName).toBe('light')
+        })
+    })
+
     test('notifies the color scheme on every appearance change, also with a fixed theme', () => {
         jest.isolateModules(() => {
             const { Appearance } = require('react-native')
@@ -60,7 +79,7 @@ describe('Uniwind native config', () => {
                 return { remove: () => {} }
             })
 
-            const { Uniwind: isolatedUniwind } = require('../../../src/core/config/config.native')
+            const { Uniwind: isolatedUniwind } = require('../../../src/platforms/react-native')
             const { UniwindListener } = require('../../../src/core/listener')
             const { StyleDependency } = require('../../../src/common/consts')
             const onColorScheme = jest.fn()

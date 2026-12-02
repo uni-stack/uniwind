@@ -30,7 +30,8 @@ Important paths:
 
 - `packages/uniwind/src/index.ts`: public package entrypoint.
 - `packages/uniwind/src/components`: React Native component wrappers and web exports.
-- `packages/uniwind/src/core`: runtime config, listeners, native style store, and web style extraction.
+- `packages/uniwind/src/core`: runtime config, listeners, native style store, and web style extraction. Platform-agnostic: it reads platform APIs only through `UniwindHost` (`core/host.ts`), and lint rejects runtime `react-native` imports in `core`, `hooks`, `hoc`, and `common` (type-only imports are allowed).
+- `packages/uniwind/src/platforms/react-native`: the React Native / React Native Web `UniwindHost` and the module that installs it.
 - `packages/uniwind/src/hooks`: public hooks.
 - `packages/uniwind/src/hoc`: `withUniwind` for custom components.
 - `packages/uniwind/src/bundler`: Metro/Vite adapters, Tailwind compilation, CSS processing, artifact generation.
@@ -64,6 +65,12 @@ Dependency policy: peer dependency floors are support contracts. Raising support
 Workspace dependency alignment: the examples share Expo SDK 58's React Native 0.88 and React 19.3 release lines; React Native presets/configs and React's test renderer must stay aligned with those lines. Expo's compatibility check requires React/React DOM 19.3.0 and React 19.3 types. Development uses Bun 1.4.4 and Node.js matching React Native 0.88's engine range (`^22.13.0 || ^24.3.0 || >=26.0.0`), including Vitest 5. The bare example declares the same Node.js engine range. Formatting uses dprint. jsdom stays on 30.1.1 and release-it on 21.1.0 until the development Node.js baseline reaches 22.22.2 (or 24.15+). TypeScript stays on 6 until the declaration-build tooling supports TypeScript 7's compiler API changes, and native Testing Library stays on 13 until the tests migrate to the async APIs in 14. Babel stays on 7 while the React Native and Expo presets depend on Babel 7 plugins. Lightning CSS remains pinned to 1.30.1; its existing transitive copies stay locked to 1.32.0, constraining Vite to 8.1.6 until that pin is lifted.
 
 ## Runtime Model
+
+Platform host:
+
+- `UniwindHost` supplies platform name, window size and changes, color scheme reads/changes/writes, RTL, pixel ratio, font scale, hairline width, and platform colors. Framework-specific quirks (such as React Native version checks) stay inside the host.
+- The public `Uniwind` export is defined in `platforms/react-native/index.ts`, which installs the host and attaches the config (and, on native, the store), with no user setup. Every path that styles anything uses that export: Metro's generated CSS modules (native and web) call `Uniwind.__reinit` from the package entry, and web components import it in `components/web/rnw.ts`, which covers Vite apps that never import `uniwind` from JavaScript. Because the package sets `"sideEffects": false`, the installation survives only where the `Uniwind` binding is used; new platform entry paths must use it too, not just import the module.
+- Core modules must not read the host at import time; they read it when attached or when called. Test setups install the host inside `beforeAll`, so `jest.mock`/`vi.mock` calls in test files still apply to core modules.
 
 Native runtime:
 

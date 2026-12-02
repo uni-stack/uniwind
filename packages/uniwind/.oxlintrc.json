@@ -19,5 +19,29 @@
         "jest.config.js",
         "tests",
         "babel.config.cjs"
+    ],
+    "overrides": [
+        {
+            "files": [
+                "src/core/**",
+                "src/hooks/**",
+                "src/hoc/**",
+                "src/common/**"
+            ],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "react-native",
+                                "allowTypeImports": true,
+                                "message": "Core is platform-agnostic. Read platform APIs through the UniwindHost (src/core/host.ts)."
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
     ]
 }

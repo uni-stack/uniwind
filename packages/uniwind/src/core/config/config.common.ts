@@ -1,44 +1,37 @@
 import type { Insets } from 'react-native'
-import { Appearance, Platform } from 'react-native'
 import { ColorScheme, StyleDependency } from '../../common/consts'
 import type { GetCSSVariable } from '../../hooks/useCSSVariable/useCSSVariable'
 import { getCSSVariable } from '../../hooks/useCSSVariable/useCSSVariable'
+import { getHost } from '../host'
 import { UniwindListener } from '../listener'
-import { isReactNativeAtLeast } from '../reactNativeVersion'
 import type { CSSVariables, GenerateStyleSheetsCallback, ThemeName } from '../types'
 
 const SYSTEM_THEME = 'system' as const
-// RN 0.87 deprecated 'unspecified' in favor of 'auto'
-const SYSTEM_COLOR_SCHEME = isReactNativeAtLeast(87)
-    ? 'auto'
-    : isReactNativeAtLeast(82)
-    ? 'unspecified'
-    : undefined
-
-// RN <0.87 also reports 'unspecified'
-type RNColorScheme = 'light' | 'dark' | 'unspecified' | null | undefined
 
 export class UniwindConfigBuilder {
     protected _themes = ['light', 'dark']
     #hasAdaptiveThemes = true
-    #currentTheme = this.colorScheme as ThemeName
+    #currentTheme: ThemeName = ColorScheme.Light
 
-    constructor() {
-        Appearance.addChangeListener(event => {
-            const eventColorScheme = event.colorScheme as RNColorScheme
-            const colorScheme = eventColorScheme === 'unspecified'
-                ? ColorScheme.Light
-                : eventColorScheme ?? ColorScheme.Light
-            const prevTheme = this.#currentTheme
+    protected attachHost() {
+        const host = getHost()
 
-            if (this.#hasAdaptiveThemes && prevTheme !== colorScheme) {
-                this.#currentTheme = colorScheme
-                this.onThemeChange()
-                UniwindListener.notify([StyleDependency.Theme])
-            }
+        this.updateAdaptiveTheme(host.getColorScheme())
 
+        host.onColorSchemeChange(colorScheme => {
+            this.updateAdaptiveTheme(colorScheme)
             UniwindListener.notify([StyleDependency.ColorScheme])
         })
+    }
+
+    private updateAdaptiveTheme(colorScheme: ColorScheme) {
+        const prevTheme = this.#currentTheme
+
+        if (this.#hasAdaptiveThemes && prevTheme !== colorScheme) {
+            this.#currentTheme = colorScheme
+            this.onThemeChange()
+            UniwindListener.notify([StyleDependency.Theme])
+        }
     }
 
     get themes() {
@@ -53,16 +46,6 @@ export class UniwindConfigBuilder {
         return this.#currentTheme
     }
 
-    private get colorScheme() {
-        const colorScheme = Appearance.getColorScheme() as RNColorScheme
-
-        if (colorScheme === 'unspecified') {
-            return ColorScheme.Light
-        }
-
-        return colorScheme ?? ColorScheme.Light
-    }
-
     // oxlint-disable-next-line typescript/no-redundant-type-constituents
     setTheme(theme: ThemeName | typeof SYSTEM_THEME) {
         const prevTheme = this.#currentTheme
@@ -72,12 +55,8 @@ export class UniwindConfigBuilder {
         try {
             if (theme === SYSTEM_THEME) {
                 this.#hasAdaptiveThemes = true
-                this.#currentTheme = this.colorScheme
-
-                if (Platform.OS !== 'web') {
-                    // @ts-expect-error RN >0.82 - breaking change
-                    Appearance.setColorScheme(SYSTEM_COLOR_SCHEME)
-                }
+                this.#currentTheme = getHost().getColorScheme()
+                getHost().setColorScheme(undefined)
 
                 return
             }
@@ -89,14 +68,7 @@ export class UniwindConfigBuilder {
             this.#hasAdaptiveThemes = false
             this.#currentTheme = theme
 
-            if (Platform.OS !== 'web') {
-                Appearance.setColorScheme(
-                    // @ts-expect-error RN >0.82 - breaking change
-                    isAdaptiveTheme
-                        ? this.#currentTheme as ColorScheme
-                        : SYSTEM_COLOR_SCHEME,
-                )
-            }
+            getHost().setColorScheme(isAdaptiveTheme ? this.#currentTheme as ColorScheme : undefined)
         } finally {
             if (prevTheme !== this.#currentTheme) {
                 this.onThemeChange()

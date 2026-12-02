@@ -1,5 +1,5 @@
-import { Dimensions, Platform } from 'react-native'
 import { Orientation, Platform as UniwindPlatform, StyleDependency, UNIWIND_PLATFORM_VARIABLES, UNIWIND_THEME_VARIABLES } from '../../common/consts'
+import { getHost } from '../host'
 import { UniwindListener } from '../listener'
 import type { ComponentState, GenerateStyleSheetsCallback, RNStyle, Style, StyleSheets, ThemeName, UniwindContextType, Var, Vars } from '../types'
 import { getScopedVars } from './native-utils'
@@ -78,7 +78,7 @@ class UniwindStoreBuilder {
     reinit = (generateStyleSheetCallback: GenerateStyleSheetsCallback, themes: Array<string>) => {
         const config = generateStyleSheetCallback(this.runtime)
         const { scopedVars, stylesheet, vars } = config
-        const platform = this.getCurrentPlatform()
+        const platform = getHost().platform
         const commonPlatform = platform.includes('tv') ? UniwindPlatform.TV : UniwindPlatform.Native
         const commonPlatformVars = scopedVars[`${UNIWIND_PLATFORM_VARIABLES}${commonPlatform}`]
         const platformVars = scopedVars[`${UNIWIND_PLATFORM_VARIABLES}${platform}`]
@@ -111,6 +111,37 @@ class UniwindStoreBuilder {
         if (__DEV__) {
             UniwindListener.notifyAll()
         }
+    }
+
+    attachHost() {
+        const host = getHost()
+
+        this.updateWindow(host.getWindow())
+        this.runtime.colorScheme = host.getColorScheme()
+        this.runtime.hairlineWidth = host.hairlineWidth
+        this.runtime.rtl = host.isRTL()
+
+        host.onWindowChange(window => {
+            const orientationChanged = this.updateWindow(window)
+
+            UniwindListener.notify([
+                ...orientationChanged ? [StyleDependency.Orientation] : [],
+                StyleDependency.Dimensions,
+            ])
+        })
+    }
+
+    private updateWindow(window: { width: number; height: number }) {
+        const newOrientation = window.width > window.height ? Orientation.Landscape : Orientation.Portrait
+        const orientationChanged = this.runtime.orientation !== newOrientation
+
+        this.runtime.screen = {
+            width: window.width,
+            height: window.height,
+        }
+        this.runtime.orientation = newOrientation
+
+        return orientationChanged
     }
 
     private resolveStyles(
@@ -246,35 +277,6 @@ class UniwindStoreBuilder {
             dependencySum,
         }
     }
-
-    private getCurrentPlatform() {
-        const platform = Platform.OS
-
-        if (platform === 'android') {
-            return Platform.isTV ? UniwindPlatform.AndroidTV : UniwindPlatform.Android
-        }
-
-        if (platform === 'ios') {
-            return Platform.isTV ? UniwindPlatform.AppleTV : UniwindPlatform.iOS
-        }
-
-        return platform
-    }
 }
 
 export const UniwindStore = new UniwindStoreBuilder()
-
-Dimensions.addEventListener('change', ({ window }: { window: ReturnType<typeof Dimensions.get> }) => {
-    const newOrientation = window.width > window.height ? Orientation.Landscape : Orientation.Portrait
-    const orientationChanged = UniwindStore.runtime.orientation !== newOrientation
-
-    UniwindStore.runtime.screen = {
-        width: window.width,
-        height: window.height,
-    }
-    UniwindStore.runtime.orientation = newOrientation
-    UniwindListener.notify([
-        ...orientationChanged ? [StyleDependency.Orientation] : [],
-        StyleDependency.Dimensions,
-    ])
-})

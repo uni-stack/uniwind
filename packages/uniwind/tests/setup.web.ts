@@ -31,7 +31,10 @@ if (typeof CSSMediaRule === 'undefined') {
 // Mock Uniwind for web tests
 // Since we're just testing that className props are passed through,
 // we don't need full Uniwind initialization
-beforeAll(() => {
+beforeAll(async () => {
+    // Loaded here so vi.mock calls in test files apply to core modules, and before <html> gets a theme class
+    await import('../src/platforms/react-native')
+
     // Set up document class for theme support
     if (typeof document !== 'undefined') {
         document.documentElement.className = 'light'
