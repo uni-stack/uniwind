@@ -27,7 +27,7 @@ index 0b4059e5c94bc2b8648e0970f701ebb50da13f3c..bea111eb0be5734aeb30296ff98291fa
      console.log(dim(`Launching the app with ${server.url}…\n`))
      await options.launch(server.url, server.port)
 diff --git a/src/host/server.ts b/src/host/server.ts
-index 1d5436600913163233339e81140399a10813a583..bfa035e3dfe7f46c278f215638b6043978e16fbd 100644
+index 2847d8dc087ef1ca71148fd2ccba1a98cfe41048..3d3e1a9068fafe0e475a3ec7e2e2f42fb275c5de 100644
 --- a/src/host/server.ts
 +++ b/src/host/server.ts
 @@ -2,7 +2,7 @@ import { serve, type ServerWebSocket } from 'bun'
@@ -52,10 +52,10 @@ index 1d5436600913163233339e81140399a10813a583..bfa035e3dfe7f46c278f215638b60439
    const output = await build({
      input: entryId,
      plugins: [
-+      entryPlugin(options.files), appPlugins({ root: options.root, entries: options.plugins }, options.platform, 'development'),
-       ...(options.reactCompiler ? [reactCompiler()] : []),
 -      entryPlugin(options.files), inlinePlatform(options.platform), nativeAssets(options.entry, { devServer: assets }),
++      entryPlugin(options.files), appPlugins({ root: options.root, entries: options.plugins }, options.platform, 'development'),
 +      inlinePlatform(options.platform), nativeAssets(options.entry, { devServer: assets }),
+       ...(options.reactCompiler ? [reactCompiler()] : []),
      ],
      platform: 'neutral',
 -    resolve: { mainFields: ['module', 'main'] },

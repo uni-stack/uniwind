@@ -1,5 +1,5 @@
 diff --git a/src/buildOptions.ts b/src/buildOptions.ts
-index 4c7090596b7ac9e6f7d56b2109be65dc8a524ad1..98677b8be8010f8252356cf6912e029079e865ec 100644
+index bf080497053b659939b81575e580ec4c22058cc1..48cbc3f816d057d02d5f5dddfac12bb4a4dda3a2 100644
 --- a/src/buildOptions.ts
 +++ b/src/buildOptions.ts
 @@ -3,6 +3,7 @@ import type { BundleOptions } from './bundle'
@@ -10,12 +10,12 @@ index 4c7090596b7ac9e6f7d56b2109be65dc8a524ad1..98677b8be8010f8252356cf6912e0290
  import { reactCompiler } from './reactCompiler'
  import { removeRuntimeImports } from './removeRuntimeImports'
  
-@@ -13,9 +14,10 @@ export function buildOptions(entry: string, options: BundleOptions): RolldownOpt
+@@ -13,9 +14,10 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
    const compiler = options.reactCompiler === false ? [] : [reactCompiler()]
    return {
      input: entry,
--    plugins: [...compiler, ...plugins, removeRuntimeImports()],
-+    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...compiler, ...plugins, removeRuntimeImports()],
+-    plugins: [...plugins, ...compiler, removeRuntimeImports()],
++    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
      platform: 'neutral',
      resolve: {
 +      conditionNames: ['nitro-ui'],

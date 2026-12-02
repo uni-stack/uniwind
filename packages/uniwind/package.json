@@ -113,8 +113,8 @@
         "metro-cache": "*",
         "@expo/metro-config": "*",
         "metro-transform-worker": "*",
-        "nitro-ui-core": "^0.2.1",
-        "nitro-ui-renderer": "^0.2.1"
+        "nitro-ui-core": "^0.3.0",
+        "nitro-ui-renderer": "^0.3.0"
     },
     "peerDependenciesMeta": {
         "@expo/metro-config": {
@@ -148,8 +148,8 @@
         "jest": "30.5.2",
         "jsdom": "30.1.1",
         "metro": "0.87.1",
-        "nitro-ui-core": "0.2.1",
-        "nitro-ui-renderer": "0.2.1",
+        "nitro-ui-core": "0.3.0",
+        "nitro-ui-renderer": "0.3.0",
         "prettier": "3.9.10",
         "react-native-web": "catalog:",
         "react-test-renderer": "19.3.0",

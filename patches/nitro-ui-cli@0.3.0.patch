@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 940d91c93ed7beb162481c1f9ab869df631b0465..58d0b24cbb1a121c3780aa4845ef5de897d6cb38 100644
+index b67c39383fb4f610bf618d9cfdac7006f600bdb9..668fc1b5e38b1b8cc593ce31b7a1bccc9267df91 100644
 --- a/README.md
 +++ b/README.md
 @@ -120,6 +120,22 @@ Debug builds load JavaScript from the dev server started by `bun run start`, wit
@@ -26,10 +26,10 @@ index 940d91c93ed7beb162481c1f9ab869df631b0465..58d0b24cbb1a121c3780aa4845ef5de8
  
  ```sh
 diff --git a/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt b/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
-index 99a236c1df127d3f52e18185a4848705465d6077..009c0657e837c8200f5e183370374f54cf9a38dd 100644
+index d1df99723af0a835b21a6bc5c42807c6c2daf59b..5b2502a428ea249de07c74b5e5968492680c9e6d 100644
 --- a/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
 +++ b/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
-@@ -108,7 +108,7 @@ class NitroUIAppPlugin : Plugin<Project> {
+@@ -106,7 +106,7 @@ class NitroUIAppPlugin : Plugin<Project> {
          task.inputs.property("bun", config.bun)
          task.inputs.property("applicationRoot", applicationRoot.absolutePath)
          val appSources = project.fileTree(applicationRoot) { tree ->
