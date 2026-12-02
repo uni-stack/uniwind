@@ -84,6 +84,7 @@
             "default": "./dist/nitro-ui/index.cjs"
         },
         "./types": "./types.d.ts",
+        "./nitro-ui/types": "./nitro-ui-types.d.ts",
         "./package.json": "./package.json"
     },
     "files": [
@@ -94,6 +95,7 @@
         "uniwind.css",
         "no-types.d.ts",
         "types.d.ts",
+        "nitro-ui-types.d.ts",
         "readme.md",
         "LICENSE"
     ],

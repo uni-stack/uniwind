@@ -99,6 +99,8 @@ export default defineBuildConfig({
         ...getConfig({
             input: './src/components',
             outDir: 'components',
+            // Consumed as TS source by the NitroUI bundler
+            pattern: ['**/*', '!nitro-ui/**'],
         }),
         ...getConfig({
             input: './src',
@@ -114,6 +116,7 @@ export default defineBuildConfig({
                 '!components/native/**',
                 '!components/web/**',
                 // Consumed as TS source by the NitroUI bundler
+                '!components/nitro-ui/**',
                 '!platforms/nitro-ui/**',
             ],
             declaration: true,

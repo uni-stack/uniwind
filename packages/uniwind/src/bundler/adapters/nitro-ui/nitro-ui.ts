@@ -62,6 +62,11 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
                 return entryModuleId
             }
 
+            // Code outside Uniwind gets components that accept className, as Metro does for react-native
+            if (source === 'nitro-ui-renderer' && importer !== undefined && !importer.startsWith(sourceDirectory)) {
+                return path.join(sourceDirectory, 'components/nitro-ui/index.ts')
+            }
+
             if (importer === undefined || !source.startsWith('.') || !importer.startsWith(sourceDirectory)) {
                 return null
             }
@@ -83,7 +88,7 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
 
             // The CSS entry becomes a module that initializes the native styles, as on Metro.
             // It is rebuilt when an imported stylesheet or a file scanned for class names changes.
-            await bundlerConfig.generateArtifacts(cssArtifactPath)
+            await bundlerConfig.generateArtifacts(cssArtifactPath, 'uniwind/nitro-ui/types')
             const watch = (file: string) => this.addWatchFile(file)
             const virtualCode = await compileCSS(bundlerConfig, watch, watch)
             const stylesFingerprint = createHash('sha256')

@@ -5,10 +5,17 @@
     :root {
         @variant light {
             --color-primary: #2563eb;
+            --color-background: #ffffff;
         }
 
         @variant dark {
             --color-primary: #60a5fa;
+            --color-background: #000000;
+        }
+
+        @variant premium {
+            --color-primary: #d4af37;
+            --color-background: #fbcfe8;
         }
     }
 }

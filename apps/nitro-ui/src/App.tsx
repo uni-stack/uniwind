@@ -3,30 +3,49 @@ import { isLiquidGlassSupported, LiquidGlassView } from 'nitro-ui-glass'
 import { createBottomTabNavigator, NavigationContainer } from 'nitro-ui-navigation'
 import { Image, TapGestureRecognizer, Text, useColorScheme, View } from 'nitro-ui-renderer'
 import { useMemo } from 'react'
-import { useCSSVariable, useUniwind } from 'uniwind'
+import { Uniwind, useUniwind } from 'uniwind'
 import exploreIcon from './assets/icons/explore.svg'
 import homeIcon from './assets/icons/home.svg'
 import logo from './assets/logo.svg'
 import './global.css'
 
 const Tab = createBottomTabNavigator()
+const themes = ['system', 'light', 'dark', 'premium'] as const
 // Android and iOS before 26 have no glass, so buttons get a plain background there.
 const buttonBackground = isLiquidGlassSupported ? undefined : 'rgba(120, 120, 128, 0.16)'
 
-function HomeScreen() {
-    const colorScheme = useColorScheme()
-    const { theme, hasAdaptiveThemes } = useUniwind()
-    const primary = useCSSVariable('--color-primary')
+function ThemeButton({ theme }: { theme: typeof themes[number] }) {
+    const { theme: currentTheme, hasAdaptiveThemes } = useUniwind()
+    const isSelected = theme === 'system' ? hasAdaptiveThemes : !hasAdaptiveThemes && currentTheme === theme
+    const selectTheme = useMemo(() => {
+        const gesture = new TapGestureRecognizer()
+        gesture.onTap = () => Uniwind.setTheme(theme)
+        return [gesture]
+    }, [theme])
     return (
-        <View layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-            <Image image={logo} layout={{ width: 176, height: 80, marginBottom: 16 }} />
-            <Text fontSize={28} color={colorScheme === 'dark' ? 'white' : 'black'}>NitroUI</Text>
-            <Text color={0x666666ff} layout={{ marginTop: 8 }}>Edit src/App.tsx to get started.</Text>
-            <Text color={0x666666ff} layout={{ marginTop: 8 }}>
+        <View gestureRecognizers={selectTheme} className={isSelected ? 'px-3 py-2 rounded-lg bg-primary' : 'px-3 py-2 rounded-lg bg-gray-500/20'}>
+            <Text className={isSelected ? 'text-white font-semibold' : 'text-gray-500'}>{theme}</Text>
+        </View>
+    )
+}
+
+function HomeScreen() {
+    const { theme, hasAdaptiveThemes } = useUniwind()
+    return (
+        <View className="flex-1 justify-center items-center bg-background">
+            <Image image={logo} className="w-44 h-20 mb-4" />
+            <Text className="text-3xl font-bold text-black dark:text-white">NitroUI</Text>
+            <Text className="mt-2 text-gray-500">Edit src/App.tsx to get started.</Text>
+            <Text className="mt-2 text-gray-500">
                 Uniwind theme: {theme}
                 {hasAdaptiveThemes ? ' (system)' : ''}
             </Text>
-            <Text color={0x666666ff} layout={{ marginTop: 8 }}>--color-primary: {String(primary)}</Text>
+            <View className="mt-4 px-5 py-3 rounded-xl bg-primary active:opacity-50">
+                <Text className="text-white font-semibold">Press me</Text>
+            </View>
+            <View className="flex-row gap-2 mt-4">
+                {themes.map(theme => <ThemeButton key={theme} theme={theme} />)}
+            </View>
         </View>
     )
 }

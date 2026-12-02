@@ -21,9 +21,7 @@ export const nitroUIHost: UniwindHost = {
     onColorSchemeChange: listener => {
         Appearance.addOnColorSchemeChangedListener(colorScheme => listener(colorScheme as ColorScheme))
     },
-    setColorScheme: colorScheme => {
-        Appearance.setColorScheme(colorScheme ?? 'auto')
-    },
+    setColorScheme: colorScheme => {},
     isRTL: () => false,
     pixelRatio: () => 1,
     fontScale: () => 1,

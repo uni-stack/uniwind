@@ -11,6 +11,7 @@
     "include": [
         "./src",
         "./types.d.ts",
+        "./nitro-ui-types.d.ts",
         "./tests"
     ],
     "exclude": [
