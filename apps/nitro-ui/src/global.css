@@ -4,18 +4,30 @@
 @layer theme {
     :root {
         @variant light {
-            --color-primary: #2563eb;
-            --color-background: #ffffff;
+            --color-background: #f5f5f7;
+            --color-foreground: #0a0a0a;
+            --color-muted: #6b7280;
+            --color-card: #ffffff;
+            --color-primary: #ff5a0b;
+            --color-logo: #ff5a0b;
         }
 
         @variant dark {
-            --color-primary: #60a5fa;
-            --color-background: #000000;
+            --color-background: #0a0a0a;
+            --color-foreground: #fafafa;
+            --color-muted: #a1a1aa;
+            --color-card: #18181b;
+            --color-primary: #ff5a0b;
+            --color-logo: #ff5a0b;
         }
 
         @variant premium {
-            --color-primary: #d4af37;
             --color-background: #fbcfe8;
+            --color-foreground: #4a0d2e;
+            --color-muted: #9d4a74;
+            --color-card: #fdf2f8;
+            --color-primary: #d4af37;
+            --color-logo: #d4af37;
         }
     }
 }
