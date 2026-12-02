@@ -1,0 +1,29 @@
+diff --git a/src/ViewPropSetters.ts b/src/ViewPropSetters.ts
+index a9a1f8294579c534945676f243db900ecb2e9963..1559456fe3b692b628f844a0e2f2064ff443f685 100644
+--- a/src/ViewPropSetters.ts
++++ b/src/ViewPropSetters.ts
+@@ -6,7 +6,10 @@ import type { LayoutStyleProps } from "./types/LayoutStyleProps";
+ import type { View } from "./specs/View.nitro";
+ import type { ColorValue } from "./ColorValue";
+ 
+-export type ViewProps<Background = ColorValue> = {
++// Props other packages add to every component through declaration merging. Declare them optional.
++export interface ViewPropsExtension {}
++
++export type ViewProps<Background = ColorValue> = ViewPropsExtension & {
+   layout?: LayoutStyleProps;
+   style?: SharedStyleProps<Background>;
+ 
+diff --git a/src/index.ts b/src/index.ts
+index be53b8700520428a48d654c5a24bdbf793bab661..6e082324cde914e3c9551a20c49d6b60c273fda2 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -38,7 +38,7 @@ export { Appearance, type ColorSchemeName, type ColorSchemeOverride } from './Ap
+ export { useRootContext } from './hooks/useRootContext'
+ export { RootContext as ViewControllerContext } from './contexts/RootContext'
+ export { registerView } from './ViewRegistry'
+-export { viewPropsSetters } from './ViewPropSetters'
++export { viewPropsSetters, type ViewPropsExtension } from './ViewPropSetters'
+ export type { ViewDefinitionMap } from './types/ViewPropsUpdater'
+ export type { ListenerSubscription } from './specs/ListenerSubscription'
+ export type { EdgeInsets } from './specs/EdgeInsets'

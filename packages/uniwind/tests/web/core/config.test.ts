@@ -71,7 +71,8 @@ describe('Uniwind web config initial theme', () => {
         document.documentElement.className = rootClassName
         vi.resetModules()
 
-        const module = await import('../../../src/platforms/react-native')
+        await import('../../../src/platforms/react-native')
+        const module = await import('../../../src/core/config/config')
         return module.Uniwind
     }
 

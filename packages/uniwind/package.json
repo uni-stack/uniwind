@@ -10,7 +10,10 @@
         "uniwind": "./dist/cli/index.mjs"
     },
     "repository": "https://github.com/uni-stack/uniwind",
-    "sideEffects": false,
+    "sideEffects": [
+        "./src/platforms/*/index.ts",
+        "./dist/*/platforms/*/index.js"
+    ],
     "scripts": {
         "precommit": "bun lint",
         "build": "unbuild",
@@ -75,6 +78,11 @@
             "import": "./dist/vite/index.mjs",
             "default": "./dist/vite/index.cjs"
         },
+        "./nitro-ui": {
+            "types": "./dist/nitro-ui/index.d.ts",
+            "import": "./dist/nitro-ui/index.mjs",
+            "default": "./dist/nitro-ui/index.cjs"
+        },
         "./types": "./types.d.ts",
         "./package.json": "./package.json"
     },
@@ -102,13 +110,21 @@
         "metro": "*",
         "metro-cache": "*",
         "@expo/metro-config": "*",
-        "metro-transform-worker": "*"
+        "metro-transform-worker": "*",
+        "nitro-ui-core": "^0.2.1",
+        "nitro-ui-renderer": "^0.2.1"
     },
     "peerDependenciesMeta": {
         "@expo/metro-config": {
             "optional": true
         },
         "metro-transform-worker": {
+            "optional": true
+        },
+        "nitro-ui-core": {
+            "optional": true
+        },
+        "nitro-ui-renderer": {
             "optional": true
         }
     },
@@ -130,6 +146,8 @@
         "jest": "30.5.2",
         "jsdom": "30.1.1",
         "metro": "0.87.1",
+        "nitro-ui-core": "0.2.1",
+        "nitro-ui-renderer": "0.2.1",
         "prettier": "3.9.10",
         "react-native-web": "catalog:",
         "react-test-renderer": "19.3.0",

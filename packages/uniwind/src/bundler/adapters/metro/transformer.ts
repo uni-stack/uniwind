@@ -105,6 +105,8 @@ export const transform = async (
             ? virtualCode
             : [
                 ...importedStylesheetRequires,
+                // Installs the React Native host before the styles initialize
+                `require('uniwind/components');`,
                 `const { Uniwind } = require('uniwind');`,
                 `Uniwind.__reinit(rt => ${virtualCode}, ${bundlerConfig.stringifiedThemes}, '${nativeStylesFingerprint}');`,
             ].join(''),

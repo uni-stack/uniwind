@@ -17,7 +17,8 @@ beforeAll(async () => {
     const virtualCode = await compileCSS(bundlerConfig)
 
     eval(
-        `const { Uniwind } = require('../src/platforms/react-native');
+        `require('../src/platforms/react-native');
+        const { Uniwind } = require('../src/core/config/config.native');
         Uniwind.__reinit(rt => ${virtualCode}, ['light', 'dark']);
             Uniwind.updateInsets({
             top: ${SAFE_AREA_INSET_TOP},

@@ -54,12 +54,13 @@ describe('Uniwind native config', () => {
         jest.isolateModules(() => {
             const { Appearance } = require('react-native')
             const getColorScheme = jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark')
-            // Expo's startup modules load the components, and with them the store, before the app entry
+            // The store can load before the host is installed, and read a different system scheme
             const { UniwindStore: isolatedStore } = require('../../../src/core/native')
 
             getColorScheme.mockReturnValue('light')
 
-            const { Uniwind: isolatedUniwind } = require('../../../src/platforms/react-native')
+            require('../../../src/platforms/react-native')
+            const { Uniwind: isolatedUniwind } = require('../../../src/core/config/config.native')
 
             isolatedUniwind.setTheme('light')
 
@@ -79,7 +80,8 @@ describe('Uniwind native config', () => {
                 return { remove: () => {} }
             })
 
-            const { Uniwind: isolatedUniwind } = require('../../../src/platforms/react-native')
+            require('../../../src/platforms/react-native')
+            const { Uniwind: isolatedUniwind } = require('../../../src/core/config/config.native')
             const { UniwindListener } = require('../../../src/core/listener')
             const { StyleDependency } = require('../../../src/common/consts')
             const onColorScheme = jest.fn()

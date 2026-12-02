@@ -1,0 +1,12 @@
+{
+    "name": "NitroUIExample",
+    "modules": [
+        "Modules/*",
+        "node_modules/nitro-ui-glass"
+    ],
+    "bundler": {
+        "plugins": [
+            "uniwind/nitro-ui"
+        ]
+    }
+}

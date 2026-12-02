@@ -66,6 +66,19 @@ export default defineBuildConfig({
         },
         {
             builder: 'rollup',
+            input: './src/bundler/adapters/nitro-ui',
+            name: 'nitro-ui/index',
+        },
+        {
+            builder: 'mkdist',
+            input: './src/bundler/adapters/nitro-ui',
+            outDir: 'dist/nitro-ui',
+            pattern: ['index.d.ts'],
+            declaration: true,
+            format: 'esm',
+        },
+        {
+            builder: 'rollup',
             input: './src/bundler/cli/index.ts',
             name: 'cli/index',
         },
@@ -95,10 +108,13 @@ export default defineBuildConfig({
                 '!metro/**',
                 '!bundler/adapters/metro/**',
                 '!bundler/adapters/vite/**',
+                '!bundler/adapters/nitro-ui/**',
                 '!components/index.ts',
                 '!components/utils.ts',
                 '!components/native/**',
                 '!components/web/**',
+                // Consumed as TS source by the NitroUI bundler
+                '!platforms/nitro-ui/**',
             ],
             declaration: true,
         }),

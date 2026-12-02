@@ -24,6 +24,8 @@ Core user-facing features:
 
 Supported platforms: iOS, Android, web, Android TV, and Apple TV. Other React Native targets are out of scope until tests and docs explicitly cover them.
 
+NitroUI is alpha: apps import `uniwind` as React Native apps do and register the `uniwind/nitro-ui` bundler plugin. `Uniwind`, the hooks, `ScopedTheme`, and `LayoutDirection` (context only) work; there is no CSS bundling and there are no component bindings yet. Without bundled CSS there are no theme variables, so `ScopedVariables` values are not read yet.
+
 ## Package Boundaries
 
 Important paths:
@@ -32,6 +34,8 @@ Important paths:
 - `packages/uniwind/src/components`: React Native component wrappers and web exports.
 - `packages/uniwind/src/core`: runtime config, listeners, native style store, and web style extraction. Platform-agnostic: it reads platform APIs only through `UniwindHost` (`core/host.ts`), and lint rejects runtime `react-native` imports in `core`, `hooks`, `hoc`, and `common` (type-only imports are allowed).
 - `packages/uniwind/src/platforms/react-native`: the React Native / React Native Web `UniwindHost` and the module that installs it.
+- `packages/uniwind/src/platforms/nitro-ui`: the NitroUI `UniwindHost` and the module that installs it.
+- `apps/nitro-ui`: NitroUI example app.
 - `packages/uniwind/src/hooks`: public hooks.
 - `packages/uniwind/src/hoc`: `withUniwind` for custom components.
 - `packages/uniwind/src/bundler`: Metro/Vite adapters, Tailwind compilation, CSS processing, artifact generation.
@@ -57,6 +61,8 @@ Package subpath exports:
 - `uniwind/metro`: Metro adapter.
 - `uniwind/vite`: Vite plugin.
 - `uniwind/types`: generated/user-facing type support.
+- `uniwind/nitro-ui`: NitroUI bundler plugin, listed under `bundler.plugins` in the app's `app.json`. NitroUI apps bundle Uniwind from its published source: the plugin resolves `uniwind` to `src/index.ts` behind an import that installs the NitroUI host, and resolves Uniwind's own relative imports to `.nitro.*` files, then `.native.*` files (as on Metro), so the native config/store/hooks are used and RN-only modules can have NitroUI variants (`LayoutDirection.nitro.tsx`). Without it the web variants and `react-native` imports are bundled. Types are the regular package declarations. CSS compilation will belong here. `nitro-ui-core` and `nitro-ui-renderer` are optional peer dependencies.
+- NitroUI 0.2.1 has no app bundler plugins, so the workspace patches in two open NitroUI PRs, adapted to 0.2.1 (`patches/`): margelo/nitro-ui#927 (app.json `bundler.plugins` and the `nitro-ui` export condition, across `nitro-ui-bundler`, `nitro-ui-cli` and `nitro-ui-harness`) and margelo/nitro-ui#929 (`ViewPropsExtension` in `nitro-ui-renderer`). Drop the patches once a NitroUI release includes them; until then NitroUI support needs them.
 
 Stability policy: public package and subpath exports are semver-stable. Generated artifact internals are implementation details unless explicitly documented, with two notable user-facing surfaces: generated theme typings and the package `style` export (`uniwind.css`).
 
@@ -69,7 +75,8 @@ Workspace dependency alignment: the examples share Expo SDK 58's React Native 0.
 Platform host:
 
 - `UniwindHost` supplies platform name, window size and changes, color scheme reads/changes/writes, RTL, pixel ratio, font scale, hairline width, and platform colors. Framework-specific quirks (such as React Native version checks) stay inside the host.
-- The public `Uniwind` export is defined in `platforms/react-native/index.ts`, which installs the host and attaches the config (and, on native, the store), with no user setup. Every path that styles anything uses that export: Metro's generated CSS modules (native and web) call `Uniwind.__reinit` from the package entry, and web components import it in `components/web/rnw.ts`, which covers Vite apps that never import `uniwind` from JavaScript. Because the package sets `"sideEffects": false`, the installation survives only where the `Uniwind` binding is used; new platform entry paths must use it too, not just import the module.
+- The package entry is platform-neutral; each integration installs its host before styles initialize, with no user setup. React Native: `components/index.ts` (the `react-native` replacement on native) and `components/web/rnw.ts` (every web component, which covers Vite apps that never import `uniwind` from JavaScript) import `platforms/react-native`, and Metro's generated native CSS module requires `uniwind/components` before calling `Uniwind.__reinit`. NitroUI: the `uniwind/nitro-ui` bundler plugin. The install modules (`platforms/*/index`) are listed in `sideEffects`, so bundlers keep these bare imports. Using `Uniwind` before any of them runs throws a no-host error: top-level `Uniwind` calls in modules evaluated before `global.css` are unsupported, and tests that skip the bundler (Jest) import `uniwind/components` in their setup file.
+- The NitroUI host falls back to fixed values where NitroUI has no API yet: a 0×0 window without change events, no RTL, pixel ratio and font scale of 1, hairline width of 1, and platform colors resolving to their fallback. iOS throws when the color scheme is read before the first window exists, so the host then reports `light`.
 - Core modules must not read the host at import time; they read it when attached or when called. Test setups install the host inside `beforeAll`, so `jest.mock`/`vi.mock` calls in test files still apply to core modules.
 
 Native runtime:

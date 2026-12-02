@@ -44,5 +44,11 @@
     "packageManager": "bun@1.4.4",
     "trustedDependencies": [
         "@tailwindcss/oxide"
-    ]
+    ],
+    "patchedDependencies": {
+        "nitro-ui-bundler@0.2.1": "patches/nitro-ui-bundler@0.2.1.patch",
+        "nitro-ui-cli@0.2.1": "patches/nitro-ui-cli@0.2.1.patch",
+        "nitro-ui-harness@0.2.1": "patches/nitro-ui-harness@0.2.1.patch",
+        "nitro-ui-renderer@0.2.1": "patches/nitro-ui-renderer@0.2.1.patch"
+    }
 }

@@ -1,3 +1,5 @@
+import '../platforms/react-native'
+
 const ReactNative = require('react-native')
 
 const components = {

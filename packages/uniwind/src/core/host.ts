@@ -30,7 +30,9 @@ export const setHost = (host: UniwindHost) => {
 
 export const getHost = () => {
     if (currentHost === undefined) {
-        throw new Error('Uniwind: no platform host is installed. Import Uniwind from the package entry before using it.')
+        throw new Error(
+            'Uniwind: no platform host is installed. Check that your bundler is set up with Uniwind (the Metro config, the Vite plugin, or the NitroUI bundler plugin). In tests, import \'uniwind/components\' in your setup file.',
+        )
     }
 
     return currentHost

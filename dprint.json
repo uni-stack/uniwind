@@ -17,7 +17,9 @@
         "**/node_modules",
         "**/*-lock.json",
         "dist",
-        "bun.lockb"
+        "bun.lockb",
+        "apps/nitro-ui/ios",
+        "apps/nitro-ui/android"
     ],
     "plugins": [
         "https://plugins.dprint.dev/typescript-0.95.15.wasm",
