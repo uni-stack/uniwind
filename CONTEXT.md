@@ -24,7 +24,7 @@ Core user-facing features:
 
 Supported platforms: iOS, Android, web, Android TV, and Apple TV. Other React Native targets are out of scope until tests and docs explicitly cover them.
 
-NitroUI is alpha: apps import `uniwind` and their CSS entry as React Native apps do, and register the `uniwind/nitro-ui` bundler plugin with the same options as `withUniwindConfig`. `Uniwind`, the hooks, `ScopedTheme`, `ScopedVariables`, `LayoutDirection` (context only), and `className` on `View`, `Text`, `TextInput`, `ScrollView`, and `Image` work. `focus:` variants are unsupported, since NitroUI's `TextInput` reports no focus changes.
+NitroUI is alpha: apps import `uniwind` and their CSS entry as React Native apps do, and register the `uniwind/nitro-ui` bundler plugin with the same options as `withUniwindConfig`. `Uniwind`, the hooks, `ScopedTheme`, `ScopedVariables`, `LayoutDirection` (context only), and `className` on every NitroUI component (`View`, `Text`, `TextInput`, `ScrollView`, `ScrollViewContent`, `Image`, `MaskedView`, `NativeMaskedView`, and `List`) work. `focus:` variants are unsupported, since NitroUI's `TextInput` reports no focus changes.
 
 ## Package Boundaries
 

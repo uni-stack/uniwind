@@ -1,5 +1,17 @@
-import { TapGestureRecognizer, Text, View } from 'nitro-ui-renderer'
-import { useMemo } from 'react'
+import {
+    createListDataSource,
+    Image,
+    List,
+    MaskedView,
+    NativeMaskedView,
+    ScrollView,
+    ScrollViewContent,
+    TapGestureRecognizer,
+    Text,
+    TextInput,
+    View,
+} from 'nitro-ui-renderer'
+import { type ReactNode, useMemo, useState } from 'react'
 import { Uniwind, useUniwind } from 'uniwind'
 import './global.css'
 
@@ -55,7 +67,20 @@ function ThemeButton({ theme }: { theme: typeof themes[number] }) {
     )
 }
 
-export function App() {
+function Button({ label, onPress }: { label: string; onPress: () => void }) {
+    const gestureRecognizers = useMemo(() => {
+        const gesture = new TapGestureRecognizer()
+        gesture.onTap = onPress
+        return [gesture]
+    }, [onPress])
+    return (
+        <View gestureRecognizers={gestureRecognizers} className="px-5 py-3 rounded-2xl bg-card">
+            <Text className="font-semibold text-foreground">{label}</Text>
+        </View>
+    )
+}
+
+function Demo({ onShowComponents }: { onShowComponents: () => void }) {
     const { theme, hasAdaptiveThemes } = useUniwind()
     return (
         <View className="flex-1 justify-center items-center px-6 bg-background">
@@ -72,6 +97,141 @@ export function App() {
                     {hasAdaptiveThemes ? ' · following system' : ''}
                 </Text>
             </View>
+            <View className="mt-6">
+                <Button label="Components →" onPress={onShowComponents} />
+            </View>
         </View>
     )
+}
+
+type Example = {
+    name: string
+    className: string
+    note?: string
+    render: (className: string) => ReactNode
+}
+
+const examples: Array<Example> = [
+    {
+        name: 'View',
+        className: 'w-40 h-16 rounded-2xl bg-primary border-4 border-foreground',
+        render: className => <View className={className} />,
+    },
+    {
+        name: 'View (active:)',
+        className: 'w-40 h-16 rounded-2xl bg-primary active:bg-foreground active:scale-90',
+        note: 'Press and hold it',
+        render: className => <View className={className} />,
+    },
+    {
+        name: 'Text',
+        className: 'text-2xl font-bold text-primary',
+        render: className => <Text className={className}>Hello from Text</Text>,
+    },
+    {
+        name: 'TextInput',
+        className: 'w-64 h-12 px-4 rounded-xl bg-background border-2 border-primary',
+        render: className => <TextInput className={className} placeholder="Type here" />,
+    },
+    {
+        name: 'Image',
+        className: 'w-16 h-16 rounded-full bg-primary border-4 border-foreground',
+        note: 'No image source, so only its frame shows',
+        render: className => <Image className={className} />,
+    },
+    {
+        name: 'ScrollView',
+        className: 'flex-none h-24 w-64 rounded-2xl bg-background border-2 border-primary',
+        note: 'Scrolls vertically',
+        render: className => (
+            <ScrollView className={className}>
+                <ScrollViewContent>
+                    {['One', 'Two', 'Three', 'Four', 'Five'].map(label => <Text key={label} className="px-4 py-2 text-foreground">{label}</Text>)}
+                </ScrollViewContent>
+            </ScrollView>
+        ),
+    },
+    {
+        name: 'ScrollViewContent',
+        className: 'p-4 gap-2 rounded-2xl bg-primary',
+        render: className => (
+            <View layout={{ width: 256, height: 96 }}>
+                <ScrollView>
+                    <ScrollViewContent className={className}>
+                        <Text className="text-white">Inside a ScrollView</Text>
+                        <Text className="text-white">with padding and a gap</Text>
+                    </ScrollViewContent>
+                </ScrollView>
+            </View>
+        ),
+    },
+    {
+        name: 'MaskedView',
+        className: 'w-64 h-16 p-4 rounded-2xl bg-primary',
+        render: className => (
+            <MaskedView className={className} maskElement={<View className="flex-1 bg-black" />}>
+                <Text className="font-semibold text-white">Masked content</Text>
+            </MaskedView>
+        ),
+    },
+    {
+        name: 'NativeMaskedView',
+        className: 'w-64 h-16 p-4 rounded-2xl bg-primary',
+        note: 'The first child is the mask',
+        render: className => (
+            <NativeMaskedView className={className}>
+                <View layout={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} className="bg-black" />
+                <Text className="font-semibold text-white">Masked content</Text>
+            </NativeMaskedView>
+        ),
+    },
+    {
+        name: 'List',
+        className: 'flex-none w-64 h-32 rounded-2xl bg-background border-2 border-primary',
+        render: className => <ExampleList className={className} />,
+    },
+]
+
+function ExampleList({ className }: { className: string }) {
+    const dataSource = useMemo(() => {
+        const source = createListDataSource<{ row: string }>()
+        source.replaceData(['Row one', 'Row two', 'Row three', 'Row four'].map(label => ({ type: 'row', key: label, data: label })))
+        return source
+    }, [])
+    return (
+        <List
+            className={className}
+            dataSource={dataSource}
+            renderers={{ row: ({ item }) => <Text className="px-4 py-2 text-foreground">{item.data}</Text> }}
+        />
+    )
+}
+
+function Components({ onBack }: { onBack: () => void }) {
+    return (
+        <ScrollView className="flex-1 bg-background">
+            <ScrollViewContent className="items-center px-6 py-10 gap-4">
+                <View className="w-full max-w-xl flex-row items-center justify-between">
+                    <Text className="text-3xl font-bold text-foreground">Components</Text>
+                    <Button label="← Demo" onPress={onBack} />
+                </View>
+                {examples.map(example => (
+                    <View key={example.name} className="w-full max-w-xl p-5 gap-3 rounded-3xl bg-card">
+                        <Text className="text-lg font-semibold text-foreground">{example.name}</Text>
+                        <Text className="text-sm text-muted">className="{example.className}"</Text>
+                        {example.note !== undefined && <Text className="text-xs text-muted">{example.note}</Text>}
+                        {example.render(example.className)}
+                    </View>
+                ))}
+            </ScrollViewContent>
+        </ScrollView>
+    )
+}
+
+export function App() {
+    const [screen, setScreen] = useState<'demo' | 'components'>('demo')
+    const showDemo = useMemo(() => () => setScreen('demo'), [])
+    const showComponents = useMemo(() => () => setScreen('components'), [])
+
+    return screen === 'demo' ? <Demo onShowComponents={showComponents} /> : <Components onBack={showDemo} />
 }

@@ -1,7 +1,11 @@
 // Replaces nitro-ui-renderer for app code: its components accept className
 export * from 'nitro-ui-renderer'
 export { Image } from './Image'
+export { List } from './List'
+export { MaskedView } from './MaskedView'
+export { NativeMaskedView } from './NativeMaskedView'
 export { ScrollView } from './ScrollView'
+export { ScrollViewContent } from './ScrollViewContent'
 export { Text } from './Text'
 export { TextInput } from './TextInput'
 export { View } from './View'

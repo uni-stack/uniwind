@@ -32,6 +32,10 @@ describe('toNitroStyle', () => {
         expect(toNitroStyle({ inset: 0, top: 8 }).layout).toEqual({ top: 8, right: 0, bottom: 0, left: 0 })
     })
 
+    test('keeps an auto flex basis through flex', () => {
+        expect(toNitroStyle({ flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }).layout).toEqual({ flexGrow: 0, flexShrink: 0, flex: 0 })
+    })
+
     test('uses equal corner radii as the corner radius', () => {
         const corners = { borderTopLeftRadius: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4 }
 

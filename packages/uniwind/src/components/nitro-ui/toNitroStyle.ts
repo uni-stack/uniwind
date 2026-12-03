@@ -131,6 +131,13 @@ export const toNitroStyle = (rnStyle: Record<string, any>): NitroStyle => {
                     layout[side] = rnStyle[side] ?? value
                 })
                 break
+            case 'flexBasis':
+                // NitroUI derives the basis from flex, where a positive flex means a zero basis that overrides
+                // the size. flex: 0 keeps the basis auto, so flex-none undoes a default flex (ScrollView, List).
+                if (value === 'auto' && rnStyle.flex === undefined) {
+                    layout.flex = 0
+                }
+                break
             case 'backgroundColor':
                 style.background = value
                 break
