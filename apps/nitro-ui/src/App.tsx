@@ -11,6 +11,7 @@ import {
     TextInput,
     View,
 } from 'nitro-ui-renderer'
+import { ImageLoader } from 'nitro-ui-renderer/hybrids'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Uniwind, useUniwind } from 'uniwind'
 import './global.css'
@@ -111,6 +112,16 @@ type Example = {
     render: (className: string) => ReactNode
 }
 
+const photo = new ImageLoader(async () => {
+    const response = await fetch('https://unsplash.it/128/128')
+
+    if (!response.ok) {
+        throw new Error(`Image request failed: ${response.status}`)
+    }
+
+    return response.arrayBuffer()
+})
+
 const examples: Array<Example> = [
     {
         name: 'View',
@@ -135,9 +146,8 @@ const examples: Array<Example> = [
     },
     {
         name: 'Image',
-        className: 'w-16 h-16 rounded-full bg-primary border-4 border-foreground',
-        note: 'No image source, so only its frame shows',
-        render: className => <Image className={className} />,
+        className: 'w-16 h-16 rounded-2xl overflow-hidden bg-primary border-4 border-foreground',
+        render: className => <Image className={className} image={photo} />,
     },
     {
         name: 'ScrollView',
@@ -189,6 +199,77 @@ const examples: Array<Example> = [
         name: 'List',
         className: 'flex-none w-64 h-32 rounded-2xl bg-background border-2 border-primary',
         render: className => <ExampleList className={className} />,
+    },
+    {
+        name: 'Auto sizes',
+        className: 'w-auto h-auto max-w-none mx-auto px-4 py-2 rounded-xl bg-primary',
+        note: 'Centered, as wide as its text',
+        render: className => (
+            <View className={className}>
+                <Text className="font-semibold text-white">Auto sized</Text>
+            </View>
+        ),
+    },
+    {
+        name: 'Percent translate',
+        className: 'absolute left-1/2 -translate-x-1/2 w-16 h-16 rounded-xl bg-primary',
+        note: 'NitroUI has no percent translate, so the square starts at the center instead of being centered',
+        render: className => (
+            <View className="w-64 h-16 rounded-xl bg-background">
+                <View className={className} />
+            </View>
+        ),
+    },
+    {
+        name: 'Logical sides',
+        className: 'self-start ms-8 ps-4 pe-12 py-2 rounded-xl bg-primary',
+        note: 'Indented 32, with more padding after the text',
+        render: className => (
+            <View className={className}>
+                <Text className="font-semibold text-white">Start and end</Text>
+            </View>
+        ),
+    },
+    {
+        name: 'Logical insets',
+        className: 'absolute inset-x-2 top-2 bottom-2 rounded-lg bg-primary',
+        note: 'Fills the box with an 8 inset on every side',
+        render: className => (
+            <View className="w-64 h-16 rounded-xl bg-background">
+                <View className={className} />
+            </View>
+        ),
+    },
+    {
+        name: 'Partial corners',
+        className: 'w-40 h-16 rounded-t-3xl rounded-b-none bg-primary',
+        note: 'Only the top corners are rounded',
+        render: className => <View className={className} />,
+    },
+    {
+        name: 'Line clamp',
+        className: 'line-clamp-2 text-foreground',
+        note: 'Two lines, then an ellipsis',
+        render: className => (
+            <Text className={className}>
+                This text is long enough to wrap onto several lines, but line-clamp-2 cuts it after the second line and ends it with an ellipsis, so
+                the rest never shows.
+            </Text>
+        ),
+    },
+    {
+        name: 'Box shadow',
+        className: 'w-40 h-16 rounded-2xl bg-primary shadow-xl shadow-black/50',
+        render: className => (
+            <View className="p-4">
+                <View className={className} />
+            </View>
+        ),
+    },
+    {
+        name: 'Linear gradient',
+        className: 'w-64 h-16 rounded-2xl bg-linear-to-r from-primary via-yellow-400 to-pink-500',
+        render: className => <View className={className} />,
     },
 ]
 

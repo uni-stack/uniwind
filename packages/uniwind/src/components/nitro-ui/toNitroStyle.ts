@@ -1,55 +1,99 @@
-import type { SharedStyleProps, TextProps, ViewProps } from 'nitro-ui-renderer'
+import type { BoxShadow, LinearGradientBackground, SharedStyleProps, StyleProps, TextProps, ViewProps } from 'nitro-ui-renderer'
 
 export type NitroStyle = {
     layout: NonNullable<ViewProps['layout']>
     style: SharedStyleProps
-    text: Pick<TextProps, 'color' | 'fontSize' | 'fontWeight' | 'lineHeight' | 'textAlign'>
+    // Styles only View draws. Other components throw on a gradient background.
+    container: Pick<StyleProps, 'background' | 'boxShadow'>
+    text: Pick<TextProps, 'color' | 'fontSize' | 'fontWeight' | 'lineHeight' | 'textAlign' | 'numberOfLines'>
 }
 
-// React Native style keys that NitroUI's layout props take unchanged
-const layoutKeys = new Set([
-    'position',
-    'top',
-    'right',
-    'bottom',
-    'left',
-    'flex',
-    'flexDirection',
-    'flexWrap',
-    'gap',
-    'rowGap',
-    'columnGap',
-    'flexShrink',
-    'flexGrow',
-    'justifyContent',
-    'alignItems',
-    'alignSelf',
-    'width',
-    'height',
-    'aspectRatio',
-    'minWidth',
-    'maxWidth',
-    'minHeight',
-    'maxHeight',
-    'margin',
-    'marginHorizontal',
-    'marginVertical',
-    'marginTop',
-    'marginBottom',
-    'marginLeft',
-    'marginRight',
-    'padding',
-    'paddingTop',
-    'paddingBottom',
-    'paddingLeft',
-    'paddingRight',
-    'paddingHorizontal',
-    'paddingVertical',
-    'overflow',
-    'borderWidth',
-])
-const insetKeys = ['top', 'right', 'bottom', 'left'] as const
-const cornerKeys = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'] as const
+const isNumber = (value: unknown) => typeof value === 'number'
+const isLength = (value: unknown) => isNumber(value) || typeof value === 'string' && /^-?\d*\.?\d+%$/.test(value)
+const isMargin = (value: unknown) => value === 'auto' || isLength(value)
+const isOneOf = (...values: Array<string>) => (value: unknown) => values.includes(value as string)
+// NitroUI falls back to its default for values it doesn't know
+const isAny = () => true
+
+// React Native style keys that NitroUI's layout props take unchanged, with the values NitroUI accepts.
+// Other values (auto sizes, none, fixed or sticky positions) throw inside NitroUI, so they are dropped.
+const layoutKeys: Record<string, (value: unknown) => boolean> = {
+    position: isOneOf('static', 'relative', 'absolute'),
+    top: isLength,
+    right: isLength,
+    bottom: isLength,
+    left: isLength,
+    flex: isNumber,
+    flexDirection: isAny,
+    flexWrap: isAny,
+    gap: isLength,
+    rowGap: isLength,
+    columnGap: isLength,
+    flexShrink: isNumber,
+    flexGrow: isNumber,
+    justifyContent: isAny,
+    alignItems: isAny,
+    alignSelf: isAny,
+    width: isLength,
+    height: isLength,
+    aspectRatio: isNumber,
+    minWidth: isLength,
+    maxWidth: isLength,
+    minHeight: isLength,
+    maxHeight: isLength,
+    margin: isMargin,
+    marginHorizontal: isMargin,
+    marginVertical: isMargin,
+    marginTop: isMargin,
+    marginBottom: isMargin,
+    marginLeft: isMargin,
+    marginRight: isMargin,
+    padding: isLength,
+    paddingTop: isLength,
+    paddingBottom: isLength,
+    paddingLeft: isLength,
+    paddingRight: isLength,
+    paddingHorizontal: isLength,
+    paddingVertical: isLength,
+    overflow: isOneOf('visible', 'hidden', 'scroll'),
+    borderWidth: isNumber,
+}
+// The NitroUI host has no RTL, so logical sides and corners resolve as left-to-right.
+// Like Yoga, a logical side wins over its physical side.
+const logicalKeys: Record<string, string> = {
+    start: 'left',
+    end: 'right',
+    insetInlineStart: 'left',
+    insetInlineEnd: 'right',
+    insetBlockStart: 'top',
+    insetBlockEnd: 'bottom',
+    marginStart: 'marginLeft',
+    marginEnd: 'marginRight',
+    paddingStart: 'paddingLeft',
+    paddingEnd: 'paddingRight',
+    borderTopStartRadius: 'borderTopLeftRadius',
+    borderStartStartRadius: 'borderTopLeftRadius',
+    borderTopEndRadius: 'borderTopRightRadius',
+    borderStartEndRadius: 'borderTopRightRadius',
+    borderBottomStartRadius: 'borderBottomLeftRadius',
+    borderEndStartRadius: 'borderBottomLeftRadius',
+    borderBottomEndRadius: 'borderBottomRightRadius',
+    borderEndEndRadius: 'borderBottomRightRadius',
+}
+// Shorthands fill only the sides no other key sets, the narrowest first
+const insetShorthands = {
+    insetInline: ['left', 'right'],
+    insetBlock: ['top', 'bottom'],
+    inset: ['top', 'right', 'bottom', 'left'],
+}
+type Corner = NonNullable<SharedStyleProps['maskedCorners']>[number]
+
+const corners: Array<[key: string, corner: Corner]> = [
+    ['borderTopLeftRadius', 'topLeft'],
+    ['borderTopRightRadius', 'topRight'],
+    ['borderBottomRightRadius', 'bottomRight'],
+    ['borderBottomLeftRadius', 'bottomLeft'],
+]
 const textAlignments: Record<string, NitroStyle['text']['textAlign']> = {
     left: 'start',
     start: 'start',
@@ -57,6 +101,16 @@ const textAlignments: Record<string, NitroStyle['text']['textAlign']> = {
     right: 'end',
     end: 'end',
     justify: 'justify',
+}
+const gradientDirections: Record<string, number> = {
+    'to top': 0,
+    'to top right': 45,
+    'to right': 90,
+    'to bottom right': 135,
+    'to bottom': 180,
+    'to bottom left': 225,
+    'to left': 270,
+    'to top left': 315,
 }
 
 const toFontWeight = (value: number | string): NitroStyle['text']['fontWeight'] => {
@@ -89,8 +143,13 @@ const applyTransform = (style: Record<string, unknown>, transform: Array<Record<
     transform.forEach(operation => {
         Object.entries(operation).forEach(([key, value]) => {
             switch (key) {
+                // NitroUI translates by points only, and reports no size to resolve a percentage against
                 case 'translateX':
                 case 'translateY':
+                    if (isNumber(value)) {
+                        style[key] = value
+                    }
+                    break
                 case 'scale':
                 case 'scaleX':
                 case 'scaleY':
@@ -107,30 +166,110 @@ const applyTransform = (style: Record<string, unknown>, transform: Array<Record<
     })
 }
 
-// Splits a resolved React Native style into NitroUI's layout props, style props, and Text props.
-// Keys NitroUI has no equivalent for are dropped.
+const toPhysicalStyle = (rnStyle: Record<string, any>) => {
+    const physicalStyle = { ...rnStyle }
+
+    Object.entries(logicalKeys).forEach(([logicalKey, physicalKey]) => {
+        if (rnStyle[logicalKey] !== undefined) {
+            physicalStyle[physicalKey] = rnStyle[logicalKey]
+        }
+    })
+    Object.entries(insetShorthands).forEach(([shorthand, sides]) => {
+        sides.forEach(side => {
+            physicalStyle[side] ??= rnStyle[shorthand]
+        })
+    })
+
+    return physicalStyle
+}
+
+// NitroUI rounds a set of corners with one radius, so mixed radii use the largest
+const applyCorners = (style: Record<string, unknown>, rnStyle: Record<string, any>) => {
+    const radii = corners.map(([key]) => rnStyle[key] ?? rnStyle.borderRadius)
+
+    if (!radii.some(isNumber)) {
+        return
+    }
+
+    const roundedCorners = corners.filter((_, index) => radii[index] > 0).map(([, corner]) => corner)
+
+    style.cornerRadius = Math.max(0, ...radii.filter(isNumber))
+
+    if (roundedCorners.length > 0 && roundedCorners.length < corners.length) {
+        style.maskedCorners = roundedCorners
+    }
+}
+
+// Parses a CSS box-shadow list, skipping shadows that draw nothing (Tailwind's unset shadow layers)
+const toBoxShadows = (value: string) =>
+    value.split(/,(?![^(]*\))/).flatMap(shadow => {
+        const parts = shadow.trim().split(/\s+(?![^(]*\))/)
+        const isLengthPart = (part: string) => /^-?\d*\.?\d+(px)?$/.test(part)
+        const lengths = parts.filter(isLengthPart).map(part => parseFloat(part))
+        const color = parts.find(part => part !== 'inset' && !isLengthPart(part))
+
+        if (color === undefined || lengths.every(length => length === 0)) {
+            return []
+        }
+
+        const [offsetX = 0, offsetY = 0, blurRadius = 0, spreadDistance = 0] = lengths
+
+        return [{ offsetX, offsetY, blurRadius, spreadDistance, color, inset: parts.includes('inset') } satisfies BoxShadow]
+    })
+
+const toGradient = (backgroundImage: Array<Record<string, any>>): LinearGradientBackground | undefined => {
+    const gradient = backgroundImage.find(image => image.type === 'linear-gradient')
+    const stops: Array<{ color: string; positions?: Array<string> }> = gradient?.colorStops ?? []
+
+    if (stops.length < 2) {
+        return undefined
+    }
+
+    // The CSS gradient line passes through the center and reaches the box's corners in its direction
+    const angle = (gradientDirections[gradient!.direction] ?? toDegrees(gradient!.direction ?? 180)) * Math.PI / 180
+    const x = Math.sin(angle)
+    const y = -Math.cos(angle)
+    const reach = (Math.abs(x) + Math.abs(y)) / 2
+    // Like CSS, a stop before the previous one moves to it. NitroUI throws on decreasing locations.
+    let previousLocation = 0
+    const locations = stops.map(stop => {
+        previousLocation = Math.min(1, Math.max(previousLocation, parseFloat(stop.positions?.[0] ?? '') / 100))
+
+        return previousLocation
+    })
+
+    return {
+        type: 'linear-gradient',
+        colors: stops.map(stop => stop.color),
+        locations: locations.every(location => !Number.isNaN(location)) ? locations : undefined,
+        start: { x: 0.5 - x * reach, y: 0.5 - y * reach },
+        end: { x: 0.5 + x * reach, y: 0.5 + y * reach },
+    }
+}
+
+// Splits a resolved React Native style into NitroUI's layout props, style props, View-only style props,
+// and Text props. Keys and values NitroUI has no equivalent for are dropped.
 export const toNitroStyle = (rnStyle: Record<string, any>): NitroStyle => {
+    const physicalStyle = toPhysicalStyle(rnStyle)
     const layout: Record<string, unknown> = {}
     const style: Record<string, unknown> = {}
+    const container: Record<string, unknown> = {}
     const text: Record<string, unknown> = {}
 
-    Object.entries(rnStyle).forEach(([key, value]) => {
+    Object.entries(physicalStyle).forEach(([key, value]) => {
         if (value === undefined) {
             return
         }
 
-        if (layoutKeys.has(key)) {
-            layout[key] = value
+        if (key in layoutKeys) {
+            if (layoutKeys[key]!(value)) {
+                layout[key] = value
+            }
 
             return
         }
 
         switch (key) {
-            case 'inset':
-                insetKeys.forEach(side => {
-                    layout[side] = rnStyle[side] ?? value
-                })
-                break
             case 'flexBasis':
                 // NitroUI derives the basis from flex, where a positive flex means a zero basis that overrides
                 // the size. flex: 0 keeps the basis auto, so flex-none undoes a default flex (ScrollView, List).
@@ -141,8 +280,19 @@ export const toNitroStyle = (rnStyle: Record<string, any>): NitroStyle => {
             case 'backgroundColor':
                 style.background = value
                 break
-            case 'borderRadius':
-                style.cornerRadius = value
+            case 'experimental_backgroundImage':
+                if (Array.isArray(value)) {
+                    const gradient = toGradient(value)
+
+                    if (gradient) {
+                        container.background = gradient
+                    }
+                }
+                break
+            case 'boxShadow':
+                if (typeof value === 'string') {
+                    container.boxShadow = toBoxShadows(value)
+                }
                 break
             case 'borderColor':
             case 'opacity':
@@ -164,17 +314,16 @@ export const toNitroStyle = (rnStyle: Record<string, any>): NitroStyle => {
             case 'textAlign':
                 text.textAlign = textAlignments[value]
                 break
+            case 'WebkitLineClamp':
+                // line-clamp-none resolves to unset
+                text.numberOfLines = isNumber(value) ? value : 0
+                break
             default:
                 break
         }
     })
 
-    // NitroUI has a single corner radius, which matches when all corners are equal
-    const [firstCorner, ...otherCorners] = cornerKeys.map(key => rnStyle[key])
+    applyCorners(style, physicalStyle)
 
-    if (style.cornerRadius === undefined && firstCorner !== undefined && otherCorners.every(corner => corner === firstCorner)) {
-        style.cornerRadius = firstCorner
-    }
-
-    return { layout, style, text } as NitroStyle
+    return { layout, style, container, text } as NitroStyle
 }
