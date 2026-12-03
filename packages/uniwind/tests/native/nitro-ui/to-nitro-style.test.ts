@@ -18,6 +18,7 @@ describe('toNitroStyle', () => {
             layout: { flex: 1, paddingHorizontal: 8, width: '50%' },
             style: { background: '#fb2c36', cornerRadius: 12, opacity: 0.5 },
             container: {},
+            image: {},
             text: { color: '#ffffff', fontSize: 16, fontWeight: 'semibold', textAlign: 'end' },
         })
     })
@@ -76,6 +77,17 @@ describe('toNitroStyle', () => {
             maskedCorners: ['topRight', 'bottomRight', 'bottomLeft'],
         })
         expect(toNitroStyle({ borderRadius: 0 }).style).toEqual({ cornerRadius: 0 })
+    })
+
+    test('maps object fit to the resize mode', () => {
+        expect(toNitroStyle({ objectFit: 'cover' }).image).toEqual({ resizeMode: 'cover' })
+        expect(toNitroStyle({ objectFit: 'fill' }).image).toEqual({ resizeMode: 'stretch' })
+        expect(toNitroStyle({ objectFit: 'none' }).image).toEqual({ resizeMode: 'center' })
+        expect(toNitroStyle({ objectFit: 'scale-down' }).image).toEqual({})
+    })
+
+    test('tints an image with the accent color', () => {
+        expect(toNitroStyle({ accentColor: '#ff5a0b' }).image).toEqual({ tintColor: '#ff5a0b' })
     })
 
     test('maps line clamp to the number of lines', () => {

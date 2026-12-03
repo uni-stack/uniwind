@@ -1,4 +1,13 @@
-import type { BoxShadow, LinearGradientBackground, SharedStyleProps, StyleProps, TextProps, ViewProps } from 'nitro-ui-renderer'
+import type {
+    BoxShadow,
+    ImageProps,
+    ImageStyleProps,
+    LinearGradientBackground,
+    SharedStyleProps,
+    StyleProps,
+    TextProps,
+    ViewProps,
+} from 'nitro-ui-renderer'
 
 export type NitroStyle = {
     layout: NonNullable<ViewProps['layout']>
@@ -6,6 +15,8 @@ export type NitroStyle = {
     // Styles only View draws. Other components throw on a gradient background.
     container: Pick<StyleProps, 'background' | 'boxShadow'>
     text: Pick<TextProps, 'color' | 'fontSize' | 'fontWeight' | 'lineHeight' | 'textAlign' | 'numberOfLines'>
+    // Image only: resizeMode is a prop, tintColor a style
+    image: Pick<ImageProps, 'resizeMode'> & Pick<ImageStyleProps, 'tintColor'>
 }
 
 const isNumber = (value: unknown) => typeof value === 'number'
@@ -101,6 +112,13 @@ const textAlignments: Record<string, NitroStyle['text']['textAlign']> = {
     right: 'end',
     end: 'end',
     justify: 'justify',
+}
+// object-scale-down has no equivalent
+const resizeModes: Record<string, NitroStyle['image']['resizeMode']> = {
+    cover: 'cover',
+    contain: 'contain',
+    fill: 'stretch',
+    none: 'center',
 }
 const gradientDirections: Record<string, number> = {
     'to top': 0,
@@ -248,13 +266,14 @@ const toGradient = (backgroundImage: Array<Record<string, any>>): LinearGradient
 }
 
 // Splits a resolved React Native style into NitroUI's layout props, style props, View-only style props,
-// and Text props. Keys and values NitroUI has no equivalent for are dropped.
+// Text props, and Image props. Keys and values NitroUI has no equivalent for are dropped.
 export const toNitroStyle = (rnStyle: Record<string, any>): NitroStyle => {
     const physicalStyle = toPhysicalStyle(rnStyle)
     const layout: Record<string, unknown> = {}
     const style: Record<string, unknown> = {}
     const container: Record<string, unknown> = {}
     const text: Record<string, unknown> = {}
+    const image: Record<string, unknown> = {}
 
     Object.entries(physicalStyle).forEach(([key, value]) => {
         if (value === undefined) {
@@ -314,6 +333,14 @@ export const toNitroStyle = (rnStyle: Record<string, any>): NitroStyle => {
             case 'textAlign':
                 text.textAlign = textAlignments[value]
                 break
+            case 'accentColor':
+                image.tintColor = value
+                break
+            case 'objectFit':
+                if (resizeModes[value] !== undefined) {
+                    image.resizeMode = resizeModes[value]
+                }
+                break
             case 'WebkitLineClamp':
                 // line-clamp-none resolves to unset
                 text.numberOfLines = isNumber(value) ? value : 0
@@ -325,5 +352,5 @@ export const toNitroStyle = (rnStyle: Record<string, any>): NitroStyle => {
 
     applyCorners(style, physicalStyle)
 
-    return { layout, style, container, text } as NitroStyle
+    return { layout, style, container, text, image } as NitroStyle
 }

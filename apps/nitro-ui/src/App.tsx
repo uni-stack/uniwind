@@ -152,6 +152,18 @@ const examples: Array<Example> = [
         render: className => <Image className={className} image={photo} />,
     },
     {
+        name: 'Image fit and tint',
+        className: 'w-24 h-16 rounded-xl overflow-hidden bg-background',
+        note: 'object-cover fills the box, object-contain fits inside it, accent-primary tints it',
+        render: className => (
+            <View className="flex-row gap-3">
+                <Image className={`${className} object-cover`} image={photo} />
+                <Image className={`${className} object-contain`} image={photo} />
+                <Image className={`${className} object-contain accent-primary`} image={photo} />
+            </View>
+        ),
+    },
+    {
         name: 'ScrollView',
         className: 'flex-none h-24 w-64 rounded-2xl bg-background border-2 border-primary',
         note: 'Scrolls vertically',
