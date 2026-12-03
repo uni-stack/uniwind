@@ -5,7 +5,10 @@ import type { BoxShadow, ImageProps, ImageStyleProps, LinearGradientBackground, 
 // Components ignore style keys and props they don't take, except that only View draws a gradient background.
 export type NitroStyles = {
     layout: NonNullable<ViewProps['layout']>
+    // For View, the only component that draws a gradient background
     style: StyleProps & ImageStyleProps
+    // For every other component: style with the color under a gradient instead of the gradient
+    sharedStyle: StyleProps & ImageStyleProps
     props: Pick<TextProps, 'color' | 'fontSize' | 'fontWeight' | 'lineHeight' | 'textAlign' | 'numberOfLines'> & Pick<ImageProps, 'resizeMode'>
 }
 
@@ -175,17 +178,31 @@ export const finalizeStyles = (styles: Record<string, any>): NitroStyles => {
         styles.scaleY = toScale(styles.scaleY)
     }
 
+    // NitroUI throws on a translate in percent of the view, which it can't express
+    if (styles.translateX !== undefined && typeof styles.translateX !== 'number') {
+        delete styles.translateX
+    }
+
+    if (styles.translateY !== undefined && typeof styles.translateY !== 'number') {
+        delete styles.translateY
+    }
+
     if (typeof styles.boxShadow === 'string') {
         styles.boxShadow = toBoxShadows(styles.boxShadow)
     }
 
     // NitroUI has one background, where a gradient is drawn instead of the color
+    let backgroundColor: unknown
+    let hasGradient = false
+
     if (typeof styles.backgroundImage === 'string') {
         const gradient = toGradient(styles.backgroundImage)
 
         delete styles.backgroundImage
 
         if (gradient !== undefined) {
+            backgroundColor = styles.background
+            hasGradient = true
             styles.background = gradient
         }
     }
@@ -211,9 +228,19 @@ export const finalizeStyles = (styles: Record<string, any>): NitroStyles => {
         }
     }
 
+    let sharedStyle = style ?? empty
+
+    // Only View draws a gradient, every other component throws on one
+    if (hasGradient) {
+        const { background: _gradient, ...rest } = sharedStyle as Record<string, any>
+
+        sharedStyle = backgroundColor === undefined ? rest : { ...rest, background: backgroundColor }
+    }
+
     return {
         layout: layout ?? empty,
         style: style ?? empty,
+        sharedStyle,
         props: props ?? empty,
     } as NitroStyles
 }

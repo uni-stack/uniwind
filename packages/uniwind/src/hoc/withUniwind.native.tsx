@@ -1,40 +1,14 @@
 import type { ComponentProps } from 'react'
-import { useCallback, useLayoutEffect, useReducer } from 'react'
 import type { StyleDependency } from '../common/consts'
 import { isDefined } from '../common/utils'
 import { useUniwindContext } from '../core/context'
-import { UniwindListener } from '../core/listener'
 import { Logger } from '../core/logger'
 import { UniwindStore } from '../core/native'
 import type { AnyObject, Component, OptionMapping, WithUniwind } from './types'
+import { useDependencies } from './useDependencies'
 import { classToColor, classToStyle, isClassProperty, isColorClassProperty, isStyleProperty } from './withUniwindUtils'
 
 let warnedOnce = false
-
-const useDependencies = (dependencies: Array<StyleDependency>) => {
-    const uniqueDependencies = Array.from(new Set(dependencies))
-    const dependencySum = uniqueDependencies.reduce((acc, dependency) => {
-        acc |= 1 << dependency
-        return acc
-    }, 0)
-    const subscribe = useCallback(
-        (callback: () => void) => UniwindListener.subscribe(callback, uniqueDependencies),
-        [dependencySum],
-    )
-    const getSnapshot = useCallback(
-        () => UniwindListener.getSnapshot(uniqueDependencies),
-        [dependencySum],
-    )
-    const [snapshot, rerender] = useReducer(getSnapshot, undefined, getSnapshot)
-
-    useLayoutEffect(() => {
-        if (getSnapshot() !== snapshot) {
-            rerender()
-        }
-
-        return subscribe(rerender)
-    }, [subscribe, getSnapshot])
-}
 
 export const withUniwind: WithUniwind = <
     TComponent extends Component,

@@ -14,6 +14,7 @@ import {
 import { ImageLoader } from 'nitro-ui-renderer/hybrids'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Uniwind, useUniwind } from 'uniwind'
+import { Benchmark } from './Benchmark'
 import './global.css'
 import { Weather } from './Weather'
 
@@ -82,7 +83,9 @@ function Button({ label, onPress }: { label: string; onPress: () => void }) {
     )
 }
 
-function Demo({ onShowComponents, onShowWeather }: { onShowComponents: () => void; onShowWeather: () => void }) {
+function Demo(
+    { onShowComponents, onShowWeather, onShowBenchmark }: { onShowComponents: () => void; onShowWeather: () => void; onShowBenchmark: () => void },
+) {
     const { theme, hasAdaptiveThemes } = useUniwind()
     return (
         <View className="flex-1 justify-center items-center px-6 bg-background">
@@ -99,9 +102,10 @@ function Demo({ onShowComponents, onShowWeather }: { onShowComponents: () => voi
                     {hasAdaptiveThemes ? ' · following system' : ''}
                 </Text>
             </View>
-            <View className="mt-6 flex-row gap-3">
+            <View className="mt-6 flex-row flex-wrap justify-center gap-3">
                 <Button label="Components →" onPress={onShowComponents} />
                 <Button label="Weather →" onPress={onShowWeather} />
+                <Button label="Benchmark →" onPress={onShowBenchmark} />
             </View>
         </View>
     )
@@ -336,17 +340,20 @@ function Components({ onBack }: { onBack: () => void }) {
 }
 
 export function App() {
-    const [screen, setScreen] = useState<'demo' | 'components' | 'weather'>('demo')
+    const [screen, setScreen] = useState<'demo' | 'components' | 'weather' | 'benchmark'>('demo')
     const showDemo = useMemo(() => () => setScreen('demo'), [])
     const showComponents = useMemo(() => () => setScreen('components'), [])
     const showWeather = useMemo(() => () => setScreen('weather'), [])
+    const showBenchmark = useMemo(() => () => setScreen('benchmark'), [])
 
     switch (screen) {
         case 'components':
             return <Components onBack={showDemo} />
         case 'weather':
             return <Weather onBack={showDemo} />
+        case 'benchmark':
+            return <Benchmark onBack={showDemo} />
         default:
-            return <Demo onShowComponents={showComponents} onShowWeather={showWeather} />
+            return <Demo onShowComponents={showComponents} onShowWeather={showWeather} onShowBenchmark={showBenchmark} />
     }
 }

@@ -5,6 +5,7 @@ import { Platform } from '@/common/consts'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { compileModule } from './compile'
 
 type NitroUIBundlerContext = {
     root: string
@@ -13,6 +14,7 @@ type NitroUIBundlerContext = {
 
 type PluginContext = {
     addWatchFile: (id: string) => void
+    parse: (code: string, options: { lang: 'js' | 'jsx' | 'ts' | 'tsx'; preserveParens?: boolean }) => any
 }
 
 const dirname = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname
@@ -21,6 +23,8 @@ const dirname = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirna
 const sourceDirectory = fs.realpathSync(path.resolve(dirname, '../../src'))
 const cssArtifactPath = path.resolve(dirname, '../../uniwind.css')
 const entryModuleId = '\0uniwind-nitro-ui-entry'
+const compiledRuntime = () => path.join(sourceDirectory, 'components/nitro-ui/compiled.ts')
+const jsxModule = /\.[jt]sx$/
 const platformExtensions = ['.nitro.ts', '.nitro.tsx', '.native.ts', '.native.tsx']
 
 // NitroUI runs on iOS and Android, so Uniwind's own imports prefer .nitro files, then .native files as on Metro.
@@ -72,6 +76,20 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
             }
 
             return resolvePlatformFile(source, importer)
+        },
+        // `<View className>` and `<Text className>` in the app's components become NitroUI views (see compile.ts)
+        transform(this: PluginContext, code: string, id: string) {
+            if (
+                !jsxModule.test(id) || id.includes(`${path.sep}node_modules${path.sep}`) || id.startsWith(sourceDirectory)
+                || !code.includes('nitro-ui-renderer')
+            ) {
+                return null
+            }
+
+            // with parentheses, so `() => (<View />)` gets its block around them
+            const program = this.parse(code, { lang: id.endsWith('.tsx') ? 'tsx' : 'jsx', preserveParens: true })
+
+            return compileModule(code, program, compiledRuntime(), id) ?? null
         },
         async load(this: PluginContext, id: string) {
             // The package entry, after installing the NitroUI host

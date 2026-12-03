@@ -2,13 +2,13 @@ import { useLayoutEffect, useReducer } from 'react'
 import { useUniwindContext } from '../../core/context'
 import { UniwindListener } from '../../core/listener'
 import { UniwindStore } from '../../core/native'
-import type { ComponentState } from '../../core/types'
+import type { ComponentState, UniwindScreen } from '../../core/types'
 
-export const useStyle = (className: string | undefined, componentProps: Record<string, any>, state?: ComponentState) => {
+export const useStyle = (className: string | undefined, componentProps: Record<string, any>, state?: ComponentState, screen?: UniwindScreen) => {
     'use no memo'
     const uniwindContext = useUniwindContext()
     const [_, rerender] = useReducer(() => ({}), {})
-    const styleState = UniwindStore.getStyles(className, componentProps, state, uniwindContext)
+    const styleState = UniwindStore.getStyles(className, componentProps, state, uniwindContext, screen)
 
     const renderedSnapshot = UniwindListener.getSnapshot(styleState.dependencies)
 

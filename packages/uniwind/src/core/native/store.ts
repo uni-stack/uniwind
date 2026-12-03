@@ -1,7 +1,17 @@
 import { Orientation, Platform as UniwindPlatform, StyleDependency, UNIWIND_PLATFORM_VARIABLES, UNIWIND_THEME_VARIABLES } from '../../common/consts'
 import { getHost } from '../host'
 import { UniwindListener } from '../listener'
-import type { ComponentState, GenerateStyleSheetsCallback, Style, StyleSheets, ThemeName, UniwindContextType, Var, Vars } from '../types'
+import type {
+    ComponentState,
+    GenerateStyleSheetsCallback,
+    Style,
+    StyleSheets,
+    ThemeName,
+    UniwindContextType,
+    UniwindScreen,
+    Var,
+    Vars,
+} from '../types'
 import { finalizeStyles } from './finalizeStyles'
 import { getScopedVars } from './native-utils'
 import { UniwindRuntime } from './runtime'
@@ -21,12 +31,16 @@ class UniwindStoreBuilder {
     private cache = {} as Record<ThemeName, Map<string, StylesResult>>
     // Data attributes read by each class string with data variants, filled by resolveStyles
     private dataAttributeNames = new Map<string, Array<string>>()
+    // Class strings that read the safe area, filled by resolveStyles
+    private insetClassNames = new Set<string>()
 
     getStyles(
         className: string | undefined,
         componentProps: Record<string, any> | undefined,
         state: ComponentState | undefined,
         uniwindContext: UniwindContextType,
+        // Resolves safe area utilities with this screen's insets instead of the runtime's
+        screen?: UniwindScreen,
     ): StylesResult {
         if (className === undefined || className === '') {
             return emptyState
@@ -42,15 +56,16 @@ class UniwindStoreBuilder {
             return emptyState
         }
 
-        const cacheKey = baseCacheKey + this.getDataAttributesCacheKey(className, componentProps)
+        const cacheKey = baseCacheKey + this.getDataAttributesCacheKey(className, componentProps) + this.getInsetsCacheKey(className, screen)
 
         if (cache.has(cacheKey)) {
             return cache.get(cacheKey)!
         }
 
-        const result = this.resolveStyles(className, componentProps, state, uniwindContext)
-        // The first resolve of a class string fills in its data attribute names, which changes its key
-        const storeKey = baseCacheKey + this.getDataAttributesCacheKey(className, componentProps)
+        const result = this.resolveStylesOnScreen(className, componentProps, state, uniwindContext, screen)
+        // The first resolve of a class string fills in its data attribute names and whether it reads the safe area,
+        // which changes its key
+        const storeKey = baseCacheKey + this.getDataAttributesCacheKey(className, componentProps) + this.getInsetsCacheKey(className, screen)
 
         cache.set(storeKey, result)
         UniwindListener.subscribe(
@@ -60,6 +75,45 @@ class UniwindStoreBuilder {
         )
 
         return result
+    }
+
+    // Known once the class string has been resolved
+    usesInsets(className: string | undefined) {
+        return className !== undefined && this.insetClassNames.has(className)
+    }
+
+    // Screens with equal insets share an entry, and so do class strings that don't read the safe area
+    private getInsetsCacheKey(className: string, screen: UniwindScreen | undefined) {
+        if (screen === undefined || !this.insetClassNames.has(className)) {
+            return ''
+        }
+
+        const { top, right, bottom, left } = screen.insets
+
+        return `|insets:${top},${right},${bottom},${left}`
+    }
+
+    // The generated stylesheet reads the safe area from the runtime, so the screen's insets stand in for it
+    private resolveStylesOnScreen(
+        classNames: string,
+        componentProps: Record<string, any> | undefined,
+        state: ComponentState | undefined,
+        uniwindContext: UniwindContextType,
+        screen: UniwindScreen | undefined,
+    ) {
+        if (screen === undefined) {
+            return this.resolveStyles(classNames, componentProps, state, uniwindContext)
+        }
+
+        const runtimeInsets = this.runtime.insets
+
+        this.runtime.insets = screen.insets
+
+        try {
+            return this.resolveStyles(classNames, componentProps, state, uniwindContext)
+        } finally {
+            this.runtime.insets = runtimeInsets
+        }
     }
 
     private getDataAttributesCacheKey(className: string, componentProps: Record<string, any> | undefined) {
@@ -100,6 +154,7 @@ class UniwindStoreBuilder {
         }))
         this.cache = Object.fromEntries(themes.map(theme => [theme, new Map()]))
         this.dataAttributeNames = new Map()
+        this.insetClassNames = new Set()
 
         if (__DEV__) {
             UniwindListener.notifyAll()
@@ -220,6 +275,10 @@ class UniwindStoreBuilder {
 
         if (dataAttributeNames !== null) {
             this.dataAttributeNames.set(classNames, Array.from(dataAttributeNames))
+        }
+
+        if (dependencies.has(StyleDependency.Insets)) {
+            this.insetClassNames.add(classNames)
         }
 
         return {

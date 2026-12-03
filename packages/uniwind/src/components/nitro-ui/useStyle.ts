@@ -1,11 +1,23 @@
-import { useMemo } from 'react'
+import { ViewControllerContext } from 'nitro-ui-renderer'
+import { use, useLayoutEffect, useMemo } from 'react'
+import { UniwindStore } from '../../core/native'
 import type { NitroStyles } from '../../core/native/finalizeStyles.nitro'
 import type { ComponentState } from '../../core/types'
 import { useStyle as useNativeStyle } from '../native/useStyle'
+import { getScreen } from './screen'
 
-// The store returns NitroStyles on NitroUI, cached with the class string
-export const useStyle = (className: string | undefined, componentProps: Record<string, any>, state?: ComponentState) =>
-    useNativeStyle(className, componentProps, state) as unknown as NitroStyles
+// The store returns NitroStyles on NitroUI, cached with the class string.
+// Safe area utilities use the insets of the closest view controller, the screen the component is on.
+export const useStyle = (className: string | undefined, componentProps: Record<string, any>, state?: ComponentState) => {
+    'use no memo'
+    const screen = getScreen(use(ViewControllerContext))
+    const styles = useNativeStyle(className, componentProps, state, screen) as unknown as NitroStyles
+    const usesInsets = UniwindStore.usesInsets(className)
+
+    useLayoutEffect(() => usesInsets ? screen?.watch() : undefined, [screen, usesInsets])
+
+    return styles
+}
 
 // Explicit props win over the className. Without them the cached object passes through, so NitroUI skips the update.
 export const useMergedProps = <T extends object>(fromClassName: object, explicit: T | undefined) =>

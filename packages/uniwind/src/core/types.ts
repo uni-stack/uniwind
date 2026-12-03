@@ -77,6 +77,11 @@ declare global {
     var __uniwindThemes__: ReadonlyArray<string> | undefined
 }
 
+// A part of the app with its own safe area: on NitroUI, a screen's view controller
+export type UniwindScreen = {
+    readonly insets: UniwindRuntime['insets']
+}
+
 export type ComponentState = {
     isPressed?: boolean
     isDisabled?: boolean

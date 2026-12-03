@@ -6,7 +6,7 @@ import { useMergedProps, useStyle } from './useStyle'
 export const ScrollViewContent = (props: ComponentProps<typeof NitroScrollViewContent>) => {
     const { className, ...componentProps } = props
     const press = usePressGesture(className, props.gestureRecognizers)
-    const { layout, style } = useStyle(className, props, { isPressed: press.isPressed })
+    const { layout, sharedStyle: style } = useStyle(className, props, { isPressed: press.isPressed })
 
     return (
         <NitroScrollViewContent

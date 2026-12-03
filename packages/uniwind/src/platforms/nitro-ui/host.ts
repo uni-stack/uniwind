@@ -35,7 +35,12 @@ export const nitroUIHost: UniwindHost = {
     onColorSchemeChange: listener => {
         Appearance.addOnColorSchemeChangedListener(colorScheme => listener(colorScheme as ColorScheme))
     },
-    setColorScheme: colorScheme => {},
+    // Native UI such as the tab bar, the status bar and the keyboard follows the theme.
+    // On Android a change recreates the Activity and its tab bar shows a jump, so it waits for the next task.
+    // TODO: call it directly once https://github.com/margelo/nitro-ui/pull/981 is merged and released
+    setColorScheme: colorScheme => {
+        setTimeout(() => Appearance.setColorScheme(colorScheme ?? 'auto'), 0)
+    },
     isRTL: () => false,
     pixelRatio: () => 1,
     fontScale: () => 1,

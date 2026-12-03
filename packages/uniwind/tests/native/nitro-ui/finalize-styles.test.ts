@@ -50,6 +50,24 @@ describe('finalizeStyles on NitroUI', () => {
         })
     })
 
+    test('keeps the gradient to View, giving the other components the color under it', () => {
+        const styles = finalizeStyles({ background: '#000000', opacity: 0.5, backgroundImage: 'to right, #ff0000 0%, #0000ff 100%' })
+
+        expect(styles.sharedStyle).toEqual({ opacity: 0.5, background: '#000000' })
+        expect(finalizeStyles({ backgroundImage: 'to right, #ff0000 0%, #0000ff 100%' }).sharedStyle).toEqual({})
+    })
+
+    test('gives every component the same style without a gradient', () => {
+        const styles = finalizeStyles({ background: '#000000' })
+
+        expect(styles.sharedStyle).toBe(styles.style)
+    })
+
+    test('drops a translate in percent, which NitroUI throws on', () => {
+        expect(finalizeStyles({ translateX: '-50%', translateY: 8 }).style).toEqual({ translateY: 8 })
+        expect(finalizeStyles({ translateX: 4, translateY: '50%' }).style).toEqual({ translateX: 4 })
+    })
+
     test('reads the gradient direction', () => {
         expect(finalizeStyles({ backgroundImage: 'to bottom in oklab, #ff0000 0%, #0000ff 100%' }).style.background)
             .toMatchObject({ start: { x: expect.closeTo(0.5), y: expect.closeTo(0) }, end: { x: expect.closeTo(0.5), y: expect.closeTo(1) } })
