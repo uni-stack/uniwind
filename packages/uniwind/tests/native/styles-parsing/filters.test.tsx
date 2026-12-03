@@ -1,9 +1,9 @@
 import * as React from 'react'
+import type { ViewStyle } from 'react-native'
 import View from '../../../src/components/native/View'
-import type { RNStyle } from '../../../src/core/types'
 import { renderUniwind } from '../utils'
 
-const filterOf = ({ filter }: RNStyle) =>
+const filterOf = ({ filter }: ViewStyle) =>
     typeof filter === 'string'
         ? filter.replace(/\s+/g, ' ').trim()
         : filter

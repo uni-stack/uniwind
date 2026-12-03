@@ -1,8 +1,6 @@
-import type { RNStyle } from '../../../core/types'
-
 const toKebabCase = (str: string) => str.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
 
-const generateExtraUtilities = (map: Record<string, RNStyle>) => {
+const generateExtraUtilities = (map: Record<string, Record<string, string>>) => {
     return Object.entries(map)
         .map(([name, style]) =>
             [
@@ -21,6 +19,6 @@ const EXTRA_UTILITIES_MAP = {
     'border-circular': {
         borderCurve: 'circular',
     },
-} satisfies Record<string, RNStyle>
+} satisfies Record<string, Record<string, string>>
 
 export const EXTRA_UTILITIES_CSS = generateExtraUtilities(EXTRA_UTILITIES_MAP)

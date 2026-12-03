@@ -117,6 +117,15 @@
         "nitro-ui-renderer": "^0.3.0"
     },
     "peerDependenciesMeta": {
+        "react-native": {
+            "optional": true
+        },
+        "metro": {
+            "optional": true
+        },
+        "metro-cache": {
+            "optional": true
+        },
         "@expo/metro-config": {
             "optional": true
         },

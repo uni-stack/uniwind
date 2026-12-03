@@ -1,10 +1,9 @@
-import type { Insets } from 'react-native'
 import { ColorScheme, StyleDependency } from '../../common/consts'
 import type { GetCSSVariable } from '../../hooks/useCSSVariable/useCSSVariable'
 import { getCSSVariable } from '../../hooks/useCSSVariable/useCSSVariable'
 import { getHost } from '../host'
 import { UniwindListener } from '../listener'
-import type { CSSVariables, GenerateStyleSheetsCallback, ThemeName } from '../types'
+import type { CSSVariables, GenerateStyleSheetsCallback, Insets, ThemeName } from '../types'
 
 const SYSTEM_THEME = 'system' as const
 

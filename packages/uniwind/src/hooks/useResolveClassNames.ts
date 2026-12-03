@@ -1,11 +1,11 @@
 import { useLayoutEffect, useReducer } from 'react'
 import { useUniwindContext } from '../core/context'
-import type { RNStyle } from '../core/types'
+import type { UniwindStyle } from '../core/types'
 import { CSSListener, getWebStyles } from '../core/web'
 
-const emptyState = {} as RNStyle
+const emptyState = {}
 
-export const useResolveClassNames = (className: string) => {
+export const useResolveClassNames = (className: string): UniwindStyle => {
     const uniwindContext = useUniwindContext()
     const [styles, recreate] = useReducer(
         () => className !== '' ? getWebStyles(className, undefined, uniwindContext) : emptyState,

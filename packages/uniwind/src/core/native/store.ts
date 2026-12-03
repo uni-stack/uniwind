@@ -1,7 +1,7 @@
 import { Orientation, Platform as UniwindPlatform, StyleDependency, UNIWIND_PLATFORM_VARIABLES, UNIWIND_THEME_VARIABLES } from '../../common/consts'
 import { getHost } from '../host'
 import { UniwindListener } from '../listener'
-import type { ComponentState, GenerateStyleSheetsCallback, RNStyle, Style, StyleSheets, ThemeName, UniwindContextType, Var, Vars } from '../types'
+import type { ComponentState, GenerateStyleSheetsCallback, Style, StyleSheets, ThemeName, UniwindContextType, Var, Vars } from '../types'
 import { getScopedVars } from './native-utils'
 import {
     parseBoxShadow,
@@ -14,7 +14,7 @@ import {
 import { UniwindRuntime } from './runtime'
 
 type StylesResult = {
-    styles: RNStyle
+    styles: Record<string, any>
     dependencies: Array<StyleDependency>
     dependencySum: number
 }

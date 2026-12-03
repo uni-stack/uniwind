@@ -12,7 +12,8 @@
         "rootDir": "src",
         "paths": {
             "@/common/*": ["./src/common/*"],
-            "@/bundler/*": ["./src/bundler/*"]
+            "@/bundler/*": ["./src/bundler/*"],
+            "uniwind": ["./src/index.ts"]
         },
         "moduleResolution": "Bundler",
         "module": "ESNext",

@@ -1,7 +1,20 @@
 import {
+    ImageStyle,
     ScrollViewProps as ScrollViewPropsBase,
+    TextStyle,
+    ViewStyle,
     VirtualizedListProps,
 } from 'react-native'
+
+type ReactNativeStyle = ViewStyle & TextStyle & ImageStyle
+
+declare module 'uniwind' {
+    interface UniwindStyle extends ReactNativeStyle {
+        accentColor?: string
+        fill?: string
+        fontVariationSettings?: string
+    }
+}
 
 declare module '@react-native/virtualized-lists' {
     export interface VirtualizedListWithoutRenderItemProps<ItemT> extends ScrollViewPropsBase {

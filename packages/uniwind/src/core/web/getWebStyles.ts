@@ -1,5 +1,5 @@
 import { generateDataSet } from '../../components/web/generateDataSet'
-import type { CSSVariables, RNStyle, UniwindContextType } from '../types'
+import type { CSSVariables, UniwindContextType } from '../types'
 import { CSSListener } from './cssListener'
 import { parseCSSValue, toWebValue } from './webUtils'
 
@@ -79,7 +79,7 @@ export const getWebStyles = (
     className: string | undefined,
     componentProps: Record<string, unknown> | undefined,
     uniwindContext: UniwindContextType,
-): RNStyle => {
+): Record<string, any> => {
     if (className === undefined) {
         return {}
     }

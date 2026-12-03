@@ -2,8 +2,9 @@ import { useLayoutEffect, useReducer } from 'react'
 import { useUniwindContext } from '../core/context'
 import { UniwindListener } from '../core/listener'
 import { UniwindStore } from '../core/native'
+import type { UniwindStyle } from '../core/types'
 
-export const useResolveClassNames = (className: string) => {
+export const useResolveClassNames = (className: string): UniwindStyle => {
     const uniwindContext = useUniwindContext()
     const [uniwindState, recreate] = useReducer(
         () => UniwindStore.getStyles(className, undefined, undefined, uniwindContext),

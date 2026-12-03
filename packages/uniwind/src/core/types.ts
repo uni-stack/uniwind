@@ -1,5 +1,4 @@
 import React from 'react'
-import type { ColorValue, ImageStyle, StyleProp, TextStyle, ViewStyle } from 'react-native'
 import type { ColorScheme, Orientation, StyleDependency } from '../common/consts'
 import type { UniwindContext } from './context'
 
@@ -61,33 +60,18 @@ export type UniwindRuntime = {
     cubicBezier: (x1: number, y1: number, x2: number, y2: number) => string
     lightDark: (light: string, dark: string, themeName: ThemeName) => string
     parseColor: (type: string, color: string) => string
-    platformColor: (iosNames: Array<string>, androidNames: Array<string>, fallback?: string) => ColorValue | undefined
+    platformColor: (iosNames: Array<string>, androidNames: Array<string>, fallback?: string) => unknown
 }
 
-export type RNStyle = ViewStyle & TextStyle & ImageStyle & {
-    accentColor?: string
-    fill?: string
-    fontVariationSettings?: string
+// Styles resolved from a className. The platform typings (uniwind/types, uniwind/nitro-ui/types) declare its properties.
+export interface UniwindStyle {}
+
+export type Insets = {
+    top?: number
+    bottom?: number
+    left?: number
+    right?: number
 }
-
-export type RNStylesProps =
-    | 'style'
-    | 'contentContainerStyle'
-    | 'imageStyle'
-    | 'ListFooterComponentStyle'
-    | 'ListHeaderComponentStyle'
-    | 'columnWrapperStyle'
-export type RNClassNameProps = GetClassName<RNStylesProps>
-
-type GetClassName<T extends string> = T extends `${infer S}Style` ? `${S}ClassName` : 'className'
-
-export type UniwindComponentProps =
-    & {
-        [K in RNStylesProps]?: StyleProp<RNStyle>
-    }
-    & {
-        [K in RNClassNameProps]?: string
-    }
 
 declare global {
     var __uniwindThemes__: ReadonlyArray<string> | undefined

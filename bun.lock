@@ -151,9 +151,12 @@
       },
       "optionalPeers": [
         "@expo/metro-config",
+        "metro",
+        "metro-cache",
         "metro-transform-worker",
         "nitro-ui-core",
         "nitro-ui-renderer",
+        "react-native",
       ],
     },
   },

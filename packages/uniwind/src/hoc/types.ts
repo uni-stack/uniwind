@@ -1,5 +1,5 @@
 import type { ComponentProps, ComponentPropsWithRef } from 'react'
-import type { RNStyle } from '../core/types'
+import type { UniwindStyle } from '../core/types'
 
 export type AnyObject = Record<PropertyKey, any>
 
@@ -31,7 +31,7 @@ export type Component<T extends AnyObject = AnyObject> = React.JSXElementConstru
 
 export type OptionMapping = {
     fromClassName: string
-    styleProperty?: keyof RNStyle
+    styleProperty?: Extract<keyof UniwindStyle, string>
 }
 
 export type WithUniwind = {
