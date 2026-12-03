@@ -3,13 +3,27 @@ import { Appearance } from 'nitro-ui-renderer'
 import { ColorScheme } from '../../common/consts'
 import type { UniwindHost } from '../../core/host'
 
-// NitroUI has no global window size, RTL, pixel ratio, font scale or platform color APIs yet,
+type Window = ReturnType<UniwindHost['getWindow']>
+
+// NitroUI has no global window size. The size of the first root view controller's view stands in for it,
+// reported by the renderRoot wrapper (components/nitro-ui/renderRoot) and 0×0 until then.
+let currentWindow: Window = { width: 0, height: 0 }
+let onWindowChange: ((window: Window) => void) | undefined
+
+export const updateWindow = ({ width, height }: Window) => {
+    currentWindow = { width, height }
+    onWindowChange?.(currentWindow)
+}
+
+// NitroUI has no RTL, pixel ratio, font scale or platform color APIs yet,
 // so those fall back to fixed values until it does.
 export const nitroUIHost: UniwindHost = {
     platform: Platform.OS,
     hairlineWidth: 1,
-    getWindow: () => ({ width: 0, height: 0 }),
-    onWindowChange: () => {},
+    getWindow: () => currentWindow,
+    onWindowChange: listener => {
+        onWindowChange = listener
+    },
     getColorScheme: () => {
         try {
             return Appearance.getColorScheme() as ColorScheme

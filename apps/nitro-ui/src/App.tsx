@@ -271,6 +271,28 @@ const examples: Array<Example> = [
         className: 'w-64 h-16 rounded-2xl bg-linear-to-r from-primary via-yellow-400 to-pink-500',
         render: className => <View className={className} />,
     },
+    {
+        name: 'Breakpoints',
+        className: 'w-40 h-16 rounded-2xl bg-primary sm:bg-green-500 md:bg-blue-500 lg:bg-purple-500',
+        note: 'Orange below 640 wide, green from 640 (sm), blue from 768 (md), purple from 1024 (lg)',
+        render: className => <View className={className} />,
+    },
+    {
+        name: 'Orientation',
+        className: 'w-40 h-16 rounded-2xl portrait:bg-primary landscape:bg-blue-500',
+        note: 'Orange in portrait, blue in landscape',
+        render: className => <View className={className} />,
+    },
+    {
+        name: 'Safe area',
+        className: 'pt-safe pb-safe px-4 rounded-2xl bg-primary',
+        note: 'Padded by the top and bottom safe-area insets',
+        render: className => (
+            <View className={className}>
+                <Text className="font-semibold text-white">Between the insets</Text>
+            </View>
+        ),
+    },
 ]
 
 function ExampleList({ className }: { className: string }) {
