@@ -1,7 +1,7 @@
 import 'nitro-ui-renderer'
 
 declare module 'uniwind' {
-    // Styles are resolved with React Native property names, which NitroUI has no types for
+    // useResolveClassNames returns NitroUI prop names, untyped while NitroUI support is alpha
     interface UniwindStyle {
         [property: string]: unknown
     }

@@ -1,6 +1,7 @@
 import { StyleDependency } from '@/common/consts'
 import { isDefined } from '@/common/utils'
 import { generateMatches } from './matches'
+import { toNitro } from './nitro'
 import type { ProcessorBuilder } from './processor'
 import { serialize } from './serialize'
 
@@ -84,7 +85,13 @@ export const addMetaToStylesTemplate = (Processor: ProcessorBuilder) => {
                 for (const [property, value] of Object.entries(style)) {
                     const important = importantProperties?.includes(property) ?? false
 
-                    for (const [nativeProperty, nativeValue] of Processor.RN.cssToRN(property, value)) {
+                    const rnEntries = Processor.RN.cssToRN(property, value)
+
+                    for (
+                        const [nativeProperty, nativeValue] of Processor.bundlerConfig.bundler === 'nitro-ui'
+                            ? rnEntries.flatMap(toNitro)
+                            : rnEntries
+                    ) {
                         if (!important && nativeImportantProperties.has(nativeProperty)) {
                             continue
                         }

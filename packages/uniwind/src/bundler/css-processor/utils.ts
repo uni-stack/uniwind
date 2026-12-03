@@ -32,6 +32,8 @@ export const smartSplit = (str: string, separator = ' ' as string | RegExp) => {
 
     return pipe(str)(
         x => x.replace(/\s\?\?\s/g, `${escaper}??${escaper}`),
+        // Template literals from var() fallbacks are single tokens
+        x => x.replace(/`[^`]*`/g, literal => literal.replace(/\s/g, escaper)),
         x => x.replace(/\s([+\-*/])\s/g, `${escaper}$1${escaper}`),
         x => x.split(separator),
         x => x.map(token => token.replace(new RegExp(escaper, 'g'), ' ')),

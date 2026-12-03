@@ -30,7 +30,7 @@ export class ProcessorBuilder {
     private nextSourceOrder = 0
     private cascade = new Cascade()
 
-    constructor(private readonly bundlerConfig: UniwindBundlerConfig) {
+    constructor(readonly bundlerConfig: UniwindBundlerConfig) {
         this.vars['--uniwind-em'] = this.bundlerConfig.polyfills?.rem ?? 16
     }
 

@@ -2,15 +2,8 @@ import { Orientation, Platform as UniwindPlatform, StyleDependency, UNIWIND_PLAT
 import { getHost } from '../host'
 import { UniwindListener } from '../listener'
 import type { ComponentState, GenerateStyleSheetsCallback, Style, StyleSheets, ThemeName, UniwindContextType, Var, Vars } from '../types'
+import { finalizeStyles } from './finalizeStyles'
 import { getScopedVars } from './native-utils'
-import {
-    parseBoxShadow,
-    parseFontVariant,
-    parseFontVariationSettings,
-    parseTextShadowMutation,
-    parseTransformsMutation,
-    resolveGradient,
-} from './parsers'
 import { UniwindRuntime } from './runtime'
 
 type StylesResult = {
@@ -19,7 +12,7 @@ type StylesResult = {
     dependencySum: number
 }
 
-const emptyState: StylesResult = { styles: {}, dependencies: [], dependencySum: 0 }
+const emptyState: StylesResult = { styles: finalizeStyles({}), dependencies: [], dependencySum: 0 }
 
 class UniwindStoreBuilder {
     runtime = UniwindRuntime
@@ -225,54 +218,12 @@ class UniwindStoreBuilder {
             Object.entries(resultGetters).map(([property, valueGetter]) => [property, valueGetter(vars)]),
         ) as Record<string, any>
 
-        if (result.lineHeight !== undefined && result.lineHeight < 6) {
-            result.lineHeight *= result.fontSize
-        }
-
-        if (result.boxShadow !== undefined) {
-            result.boxShadow = parseBoxShadow(result.boxShadow)
-        }
-
-        if (result.visibility === 'hidden') {
-            result.display = 'none'
-        }
-
-        if (
-            result.borderStyle !== undefined && result.borderColor === undefined
-        ) {
-            result.borderColor = '#000000'
-        }
-
-        if (
-            result.outlineStyle !== undefined && result.outlineColor === undefined
-        ) {
-            result.outlineColor = '#000000'
-        }
-
-        if (result.fontVariant !== undefined) {
-            result.fontVariant = parseFontVariant(result.fontVariant)
-        }
-
-        if (typeof result.fontVariationSettings === 'string') {
-            result.fontVariationSettings = parseFontVariationSettings(result.fontVariationSettings)
-        }
-
-        parseTransformsMutation(result)
-
-        if (result.experimental_backgroundImage !== undefined) {
-            result.experimental_backgroundImage = resolveGradient(result.experimental_backgroundImage)
-        }
-
-        if (result.textShadow !== undefined) {
-            parseTextShadowMutation(result)
-        }
-
         if (dataAttributeNames !== null) {
             this.dataAttributeNames.set(classNames, Array.from(dataAttributeNames))
         }
 
         return {
-            styles: result,
+            styles: finalizeStyles(result),
             dependencies: Array.from(dependencies),
             dependencySum,
         }

@@ -225,16 +225,6 @@ const examples: Array<Example> = [
         ),
     },
     {
-        name: 'Percent translate',
-        className: 'absolute left-1/2 -translate-x-1/2 w-16 h-16 rounded-xl bg-primary',
-        note: 'NitroUI has no percent translate, so the square starts at the center instead of being centered',
-        render: className => (
-            <View className="w-64 h-16 rounded-xl bg-background">
-                <View className={className} />
-            </View>
-        ),
-    },
-    {
         name: 'Logical sides',
         className: 'self-start ms-8 ps-4 pe-12 py-2 rounded-xl bg-primary',
         note: 'Indented 32, with more padding after the text',

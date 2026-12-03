@@ -1,7 +1,7 @@
 import { MaskedView as NitroMaskedView } from 'nitro-ui-renderer'
 import type { ComponentProps } from 'react'
 import { usePressGesture } from './usePressGesture'
-import { mergeProps, useStyle } from './useStyle'
+import { useMergedProps, useStyle } from './useStyle'
 
 export const MaskedView = (props: ComponentProps<typeof NitroMaskedView>) => {
     const { className, ...componentProps } = props
@@ -11,8 +11,8 @@ export const MaskedView = (props: ComponentProps<typeof NitroMaskedView>) => {
     return (
         <NitroMaskedView
             {...componentProps}
-            layout={mergeProps(layout, props.layout)}
-            style={mergeProps(style, props.style)}
+            layout={useMergedProps(layout, props.layout)}
+            style={useMergedProps(style, props.style)}
             gestureRecognizers={press.gestureRecognizers}
         />
     )

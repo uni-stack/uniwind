@@ -6,6 +6,11 @@ import { Platform } from '@/common/consts'
 import { isDefined } from '@/common/utils'
 import path from 'path'
 
+type BundlerTarget = {
+    platform: Platform
+    bundler: 'metro' | 'vite' | 'nitro-ui' | 'cli'
+}
+
 export class UniwindBundlerConfig {
     static fromMetroConfig(config: UniwindMetroConfig, platform?: string | null) {
         const getPlatform = () => {
@@ -38,11 +43,11 @@ export class UniwindBundlerConfig {
             )
         }
 
-        return new UniwindBundlerConfig(config, getPlatform())
+        return new UniwindBundlerConfig(config, { platform: getPlatform(), bundler: 'metro' })
     }
 
     static fromViteConfig(config: UniwindConfig) {
-        return new UniwindBundlerConfig(config, Platform.Web)
+        return new UniwindBundlerConfig(config, { platform: Platform.Web, bundler: 'vite' })
     }
 
     static fromNitroUIConfig(config: UniwindMetroConfig | undefined, platform: Platform) {
@@ -52,7 +57,7 @@ export class UniwindBundlerConfig {
             )
         }
 
-        return new UniwindBundlerConfig(config, platform)
+        return new UniwindBundlerConfig(config, { platform, bundler: 'nitro-ui' })
     }
 
     static fromCliConfig(config: UniwindConfig) {
@@ -62,10 +67,16 @@ export class UniwindBundlerConfig {
             )
         }
 
-        return new UniwindBundlerConfig(config, Platform.Web)
+        return new UniwindBundlerConfig(config, { platform: Platform.Web, bundler: 'cli' })
     }
 
-    constructor(private readonly config: UniwindMetroConfig, readonly platform: Platform) {}
+    readonly platform: Platform
+    readonly bundler: BundlerTarget['bundler']
+
+    constructor(private readonly config: UniwindMetroConfig, { platform, bundler }: BundlerTarget) {
+        this.platform = platform
+        this.bundler = bundler
+    }
 
     get cssPath() {
         return path.join(process.cwd(), this.config.cssEntryFile)

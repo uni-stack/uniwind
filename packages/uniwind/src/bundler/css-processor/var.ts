@@ -1,5 +1,7 @@
 import type { Variable } from 'lightningcss'
 import type { ProcessorBuilder } from './processor'
+import { serialize } from './serialize'
+import { isValidJSValue } from './utils'
 
 export class Var {
     constructor(private readonly Processor: ProcessorBuilder) {}
@@ -20,6 +22,7 @@ export class Var {
 
         const fallback = this.Processor.CSS.processValue(variable.fallback)
 
-        return `${value} ?? ${fallback}`
+        // A fallback of several tokens (`var(--x, a, b c)`) becomes one template literal, so all of it falls back together
+        return `${value} ?? ${typeof fallback !== 'string' || isValidJSValue(fallback) ? fallback : serialize(fallback)}`
     }
 }

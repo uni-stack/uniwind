@@ -1,6 +1,6 @@
 import { List as NitroList, type ListProps } from 'nitro-ui-renderer'
 import { usePressGesture } from './usePressGesture'
-import { mergeProps, useStyle } from './useStyle'
+import { useMergedProps, useStyle } from './useStyle'
 
 export const List = <Types,>(props: ListProps<Types>) => {
     const { className, ...componentProps } = props
@@ -10,8 +10,8 @@ export const List = <Types,>(props: ListProps<Types>) => {
     return (
         <NitroList
             {...componentProps}
-            layout={mergeProps(layout, props.layout)}
-            style={mergeProps(style, props.style)}
+            layout={useMergedProps(layout, props.layout)}
+            style={useMergedProps(style, props.style)}
             gestureRecognizers={press.gestureRecognizers}
         />
     )
