@@ -15,6 +15,7 @@ import { ImageLoader } from 'nitro-ui-renderer/hybrids'
 import { type ReactNode, useMemo, useState } from 'react'
 import { Uniwind, useUniwind } from 'uniwind'
 import './global.css'
+import { Weather } from './Weather'
 
 const themes = ['system', 'light', 'dark', 'premium'] as const
 const logoScale = 0.625
@@ -81,7 +82,7 @@ function Button({ label, onPress }: { label: string; onPress: () => void }) {
     )
 }
 
-function Demo({ onShowComponents }: { onShowComponents: () => void }) {
+function Demo({ onShowComponents, onShowWeather }: { onShowComponents: () => void; onShowWeather: () => void }) {
     const { theme, hasAdaptiveThemes } = useUniwind()
     return (
         <View className="flex-1 justify-center items-center px-6 bg-background">
@@ -98,8 +99,9 @@ function Demo({ onShowComponents }: { onShowComponents: () => void }) {
                     {hasAdaptiveThemes ? ' · following system' : ''}
                 </Text>
             </View>
-            <View className="mt-6">
+            <View className="mt-6 flex-row gap-3">
                 <Button label="Components →" onPress={onShowComponents} />
+                <Button label="Weather →" onPress={onShowWeather} />
             </View>
         </View>
     )
@@ -332,9 +334,17 @@ function Components({ onBack }: { onBack: () => void }) {
 }
 
 export function App() {
-    const [screen, setScreen] = useState<'demo' | 'components'>('demo')
+    const [screen, setScreen] = useState<'demo' | 'components' | 'weather'>('demo')
     const showDemo = useMemo(() => () => setScreen('demo'), [])
     const showComponents = useMemo(() => () => setScreen('components'), [])
+    const showWeather = useMemo(() => () => setScreen('weather'), [])
 
-    return screen === 'demo' ? <Demo onShowComponents={showComponents} /> : <Components onBack={showDemo} />
+    switch (screen) {
+        case 'components':
+            return <Components onBack={showDemo} />
+        case 'weather':
+            return <Weather onBack={showDemo} />
+        default:
+            return <Demo onShowComponents={showComponents} onShowWeather={showWeather} />
+    }
 }
