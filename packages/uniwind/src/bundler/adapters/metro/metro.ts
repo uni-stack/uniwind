@@ -6,7 +6,7 @@ import type * as MetroResolverModule from 'metro-resolver'
 import type { CustomResolver } from 'metro-resolver'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { cacheStore, patchMetroGraphToIncludeCssInLazyGraphs, patchMetroGraphToSupportUncachedModules } from './patches'
+import { patchMetroGraphToIncludeCssInLazyGraphs, patchMetroGraphToSupportUncachedModules, skipUncachedModulesInCacheStores } from './patches'
 import { isInternalOrigin, nativeResolver, webResolver } from './resolvers'
 
 const isUniwindRequest = (moduleName: string) => moduleName === 'uniwind' || moduleName.startsWith('uniwind/')
@@ -36,7 +36,7 @@ export const withUniwindConfig = <T extends MetroConfig>(
 
     return {
         ...config,
-        cacheStores: [cacheStore],
+        cacheStores: skipUncachedModulesInCacheStores(config.cacheStores),
         transformerPath: require.resolve('./transformer.cjs'),
         transformer: {
             ...config.transformer,

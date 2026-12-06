@@ -1,23 +1,45 @@
 import type { Graph, Result as GraphResult } from '@expo/metro/metro/DeltaBundler/Graph'
-import FileStoreBase from 'metro-cache/private/stores/FileStore'
+import type { CacheStore } from 'metro-cache'
+import FileStore from 'metro-cache/private/stores/FileStore'
+import type { MetroConfig } from 'metro-config'
 import type * as MetroGraphModule from 'metro/private/DeltaBundler/Graph'
 import type { Options as GraphOptions } from 'metro/private/DeltaBundler/types'
 import os from 'os'
 import path from 'path'
 
-class FileStore<T> extends FileStoreBase<T> {
-    async set(key: Buffer, value: any): Promise<void> {
-        if (value?.output?.[0]?.data?.css?.skipCache) {
-            return
-        }
+type CacheStores = NonNullable<MetroConfig['cacheStores']>
 
-        return super.set(key, value)
+const skipUncachedModules = <T>(store: CacheStore<T>) =>
+    new Proxy(store, {
+        get: (target, property) => {
+            if (property === 'set') {
+                return async (key: Buffer, value: any) => {
+                    if (value?.output?.[0]?.data?.css?.skipCache) {
+                        return
+                    }
+
+                    return target.set(key, value)
+                }
+            }
+
+            const value = Reflect.get(target, property)
+
+            // Stores may read private fields, so their methods must run on the store itself, not on the proxy
+            return typeof value === 'function' && property !== 'constructor' ? value.bind(target) : value
+        },
+    })
+
+export const skipUncachedModulesInCacheStores = (cacheStores: CacheStores | undefined): CacheStores => {
+    if (!cacheStores) {
+        return [skipUncachedModules(new FileStore({ root: path.join(os.tmpdir(), 'metro-cache') }))]
     }
-}
 
-export const cacheStore = new FileStore<any>({
-    root: path.join(os.tmpdir(), 'metro-cache'),
-})
+    if (typeof cacheStores === 'function') {
+        return metroCache => cacheStores(metroCache).map(skipUncachedModules)
+    }
+
+    return cacheStores.map(skipUncachedModules)
+}
 
 interface TraverseDependencies {
     (paths: readonly string[], options: GraphOptions<any>): Promise<GraphResult<any>>
