@@ -1,4 +1,4 @@
-import type { MetroCache } from 'metro-cache'
+import type { CacheStore, MetroCache } from 'metro-cache'
 import FileStore from 'metro-cache/private/stores/FileStore'
 import type { MetroConfig } from 'metro-config'
 import type { CustomResolutionContext, CustomResolver, Resolution } from 'metro-resolver'
@@ -121,6 +121,20 @@ describe('cache stores', () => {
         expect(cacheStores).toHaveBeenCalledWith(metroCache)
         expect(store.set).toHaveBeenCalledTimes(1)
         expect(store.set).toHaveBeenCalledWith(Buffer.from('module'), moduleValue)
+    })
+
+    test('keeps frozen cache stores', async () => {
+        const store = Object.freeze({ get: jest.fn<Promise<any>, [Buffer]>(async () => moduleValue), set: jest.fn(), clear: jest.fn() })
+        const [cacheStore] = withCacheStores([store]) as Array<CacheStore<any>>
+
+        await expect(cacheStore!.get(Buffer.from('module'))).resolves.toEqual(moduleValue)
+        await cacheStore!.set(Buffer.from('css-entry'), cssEntryValue)
+        await cacheStore!.set(Buffer.from('module'), moduleValue)
+        cacheStore!.clear()
+
+        expect(store.set).toHaveBeenCalledTimes(1)
+        expect(store.set).toHaveBeenCalledWith(Buffer.from('module'), moduleValue)
+        expect(store.clear).toHaveBeenCalledTimes(1)
     })
 
     test('keeps an empty store list', () => {

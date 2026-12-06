@@ -9,24 +9,27 @@ import path from 'path'
 
 type CacheStores = NonNullable<MetroConfig['cacheStores']>
 
+// The proxy target is an empty object with the store's prototype, so instanceof still works and frozen stores
+// don't break the proxy invariants. Every property is read from the store itself.
 const skipUncachedModules = <T>(store: CacheStore<T>) =>
-    new Proxy(store, {
-        get: (target, property) => {
+    new Proxy(Object.create(Object.getPrototypeOf(store)) as CacheStore<T>, {
+        get: (_, property) => {
             if (property === 'set') {
                 return async (key: Buffer, value: any) => {
                     if (value?.output?.[0]?.data?.css?.skipCache) {
                         return
                     }
 
-                    return target.set(key, value)
+                    return store.set(key, value)
                 }
             }
 
-            const value = Reflect.get(target, property)
+            const value = Reflect.get(store, property)
 
             // Stores may read private fields, so their methods must run on the store itself, not on the proxy
-            return typeof value === 'function' && property !== 'constructor' ? value.bind(target) : value
+            return typeof value === 'function' && property !== 'constructor' ? value.bind(store) : value
         },
+        has: (_, property) => Reflect.has(store, property),
     })
 
 export const skipUncachedModulesInCacheStores = (cacheStores: CacheStores | undefined): CacheStores => {
