@@ -2,8 +2,10 @@ import { UniwindBundlerConfig } from '@/bundler/config'
 import { compileCSS } from '@/bundler/css-compiler'
 import type { UniwindMetroConfig } from '@/bundler/types'
 import { Platform } from '@/common/consts'
+import type MagicString from 'magic-string'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { compileModule } from './compile'
 
@@ -45,11 +47,21 @@ const toPlatform = (platform: NitroUIBundlerContext['platform']) => {
     }
 }
 
+// magic-string is an optional peer dependency that only the NitroUI plugin needs, to compile components
+const loadMagicString = () => {
+    try {
+        return createRequire(path.join(dirname, 'index.cjs'))('magic-string') as typeof MagicString
+    } catch (error) {
+        throw new Error('Uniwind: the NitroUI plugin requires magic-string, install it in your app', { cause: error })
+    }
+}
+
 // The bundler config resolves files against the working directory, while app.json paths are relative to the app root.
 const fromAppRoot = (root: string, file: string) => path.relative(process.cwd(), path.resolve(root, file))
 
 // Default export of a NitroUI bundler plugin module, listed with its options under `bundler.plugins` in the app's app.json.
 export default function uniwind(context: NitroUIBundlerContext, config: UniwindMetroConfig | undefined) {
+    const MagicStringClass = loadMagicString()
     const bundlerConfig = UniwindBundlerConfig.fromNitroUIConfig(
         config === undefined ? undefined : {
             ...config,
@@ -89,7 +101,7 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
             // with parentheses, so `() => (<View />)` gets its block around them
             const program = this.parse(code, { lang: id.endsWith('.tsx') ? 'tsx' : 'jsx', preserveParens: true })
 
-            return compileModule(code, program, compiledRuntime(), id) ?? null
+            return compileModule(code, program, compiledRuntime(), id, MagicStringClass) ?? null
         },
         async load(this: PluginContext, id: string) {
             // The package entry, after installing the NitroUI host

@@ -1,4 +1,4 @@
-import MagicString from 'magic-string'
+import type MagicString from 'magic-string'
 
 // Compiles `<View className="...">`, `<Text className="...">` and `<Image className="...">` from `nitro-ui-renderer` in an app's
 // components to Uniwind's own NitroUI views (components/nitro-ui/compiled.ts). The wrapper components and
@@ -343,7 +343,8 @@ const compiledElement = (code: string, element: Node, kinds: Map<string, Kind>):
 }
 
 // Rewrites a module, or returns undefined when it has nothing to compile
-export const compileModule = (code: string, program: Node, runtimeModule: string, id: string) => {
+// magic-string is an optional peer dependency, loaded by the plugin
+export const compileModule = (code: string, program: Node, runtimeModule: string, id: string, MagicStringClass: typeof MagicString) => {
     if (code.includes('@uniwind-no-compile')) {
         return undefined
     }
@@ -428,7 +429,7 @@ export const compileModule = (code: string, program: Node, runtimeModule: string
         return undefined
     }
 
-    const output = new MagicString(code)
+    const output = new MagicStringClass(code)
 
     for (const { element, kind, className, classNameAttribute, text } of compiled) {
         const { openingElement, closingElement } = element

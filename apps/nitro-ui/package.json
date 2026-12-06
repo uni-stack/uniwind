@@ -23,6 +23,7 @@
     },
     "devDependencies": {
         "@types/react": "catalog:",
+        "magic-string": "0.30.21",
         "nitro-ui-harness": "0.3.0",
         "typescript": "7.0.2"
     }
