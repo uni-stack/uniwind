@@ -1,6 +1,9 @@
+import type { CacheStore, MetroCache } from 'metro-cache'
+import FileStore from 'metro-cache/private/stores/FileStore'
 import type { MetroConfig } from 'metro-config'
 import type { CustomResolutionContext, CustomResolver, Resolution } from 'metro-resolver'
-import { realpathSync } from 'node:fs'
+import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { withUniwindConfig } from '../../../src/bundler/adapters/metro/metro'
 
@@ -12,7 +15,7 @@ jest.mock('node:module', () => ({
 }))
 
 jest.mock('../../../src/bundler/adapters/metro/patches', () => ({
-    cacheStore: {},
+    ...jest.requireActual('../../../src/bundler/adapters/metro/patches'),
     patchMetroGraphToIncludeCssInLazyGraphs: () => {},
     patchMetroGraphToSupportUncachedModules: () => {},
 }))
@@ -65,4 +68,87 @@ test('keeps the configured resolution when it points to this uniwind copy', () =
     expect(mockMetroResolve).not.toHaveBeenCalled()
     expect(configuredResolver.mock.calls[0]![0].originModulePath).toBe(join(projectRoot, 'package.json'))
     expect(resolution).toEqual({ type: 'sourceFile', filePath: internalEntry })
+})
+
+describe('cache stores', () => {
+    const cssEntryValue = { output: [{ data: { css: { skipCache: true } } }] }
+    const moduleValue = { output: [{ data: { code: 'module' } }] }
+    let root: string
+
+    beforeEach(() => {
+        root = mkdtempSync(join(tmpdir(), 'uniwind-cache-stores-'))
+    })
+
+    afterEach(() => {
+        rmSync(root, { recursive: true, force: true })
+    })
+
+    const withCacheStores = (cacheStores: MetroConfig['cacheStores']) =>
+        withUniwindConfig({ projectRoot, cacheStores } as MetroConfig, { cssEntryFile: './global.css' }).cacheStores
+
+    test('keeps configured stores and skips uncached modules on set', async () => {
+        const store = new FileStore<any>({ root })
+        const [cacheStore] = withCacheStores([store]) as Array<FileStore<any>>
+        const moduleKey = Buffer.from('module')
+        const cssEntryKey = Buffer.from('css-entry')
+
+        await cacheStore!.set(moduleKey, moduleValue)
+        await cacheStore!.set(cssEntryKey, cssEntryValue)
+
+        expect(cacheStore).toBeInstanceOf(FileStore)
+        expect(cacheStore!.constructor).toBe(FileStore)
+        await expect(cacheStore!.get(moduleKey)).resolves.toEqual(moduleValue)
+        await expect(store.get(cssEntryKey)).resolves.toBeNull()
+
+        cacheStore!.clear()
+
+        await expect(store.get(moduleKey)).resolves.toBeNull()
+    })
+
+    test('keeps function cache stores', async () => {
+        const store = { get: jest.fn(), set: jest.fn(), clear: jest.fn() }
+        const metroCache = {} as MetroCache
+        const cacheStores = jest.fn(() => [store])
+        const resolved = withCacheStores(cacheStores)
+
+        expect(typeof resolved).toBe('function')
+
+        const [cacheStore] = (resolved as (metroCache: MetroCache) => Array<typeof store>)(metroCache)
+
+        await cacheStore!.set(Buffer.from('css-entry'), cssEntryValue)
+        await cacheStore!.set(Buffer.from('module'), moduleValue)
+
+        expect(cacheStores).toHaveBeenCalledWith(metroCache)
+        expect(store.set).toHaveBeenCalledTimes(1)
+        expect(store.set).toHaveBeenCalledWith(Buffer.from('module'), moduleValue)
+    })
+
+    test('keeps frozen cache stores', async () => {
+        const store = Object.freeze({ get: jest.fn<Promise<any>, [Buffer]>(async () => moduleValue), set: jest.fn(), clear: jest.fn() })
+        const [cacheStore] = withCacheStores([store]) as Array<CacheStore<any>>
+
+        await expect(cacheStore!.get(Buffer.from('module'))).resolves.toEqual(moduleValue)
+        await cacheStore!.set(Buffer.from('css-entry'), cssEntryValue)
+        await cacheStore!.set(Buffer.from('module'), moduleValue)
+        cacheStore!.clear()
+
+        expect(store.set).toHaveBeenCalledTimes(1)
+        expect(store.set).toHaveBeenCalledWith(Buffer.from('module'), moduleValue)
+        expect(store.clear).toHaveBeenCalledTimes(1)
+    })
+
+    test('keeps an empty store list', () => {
+        expect(withCacheStores([])).toEqual([])
+    })
+
+    test('falls back to a tmpdir store that skips uncached modules', async () => {
+        const [cacheStore] = withCacheStores(undefined) as Array<FileStore<any>>
+        const cssEntryKey = Buffer.from(`uniwind-css-entry-${process.pid}`)
+        const cssEntryPath = join(tmpdir(), 'metro-cache', cssEntryKey.subarray(0, 1).toString('hex'), cssEntryKey.subarray(1).toString('hex'))
+
+        await cacheStore!.set(cssEntryKey, cssEntryValue)
+
+        expect(cacheStore).toBeInstanceOf(FileStore)
+        expect(existsSync(cssEntryPath)).toBe(false)
+    })
 })
