@@ -17,11 +17,5 @@ nitroCapabilities.isColor = value => {
         return false
     }
 }
-// In development, a color scheme forced by a theme outlives a reload of the JavaScript runtime, which starts on the
-// system theme. Only then, so an app that sets NitroUI's color scheme at startup keeps it. Before setHost, which
-// applies a theme set before the host was installed.
-if (__DEV__) {
-    nitroUIHost.setColorScheme(undefined)
-}
 setHost(nitroUIHost)
 config.attachHost()

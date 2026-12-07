@@ -527,13 +527,19 @@ describe('withUniwind', () => {
     })
 })
 
+// Until NitroUI can switch the color scheme without recreating the Activity on Android, a theme leaves native UI
+// on the system scheme (see platforms/nitro-ui/host.ts). Then this test checks that native UI follows the theme again.
 describe('color scheme', () => {
-    it('makes native UI follow the theme', async () => {
+    it('leaves native UI on the system scheme', async () => {
+        const systemScheme = Appearance.getColorScheme()
+
         Uniwind.setTheme('dark')
-        await waitFor(() => expect(Appearance.getColorScheme()).toBe('dark'))
+        await new Promise<void>(resolve => setTimeout(resolve, 100))
+        expect(Appearance.getColorScheme()).toBe(systemScheme)
 
         Uniwind.setTheme('light')
-        await waitFor(() => expect(Appearance.getColorScheme()).toBe('light'))
+        await new Promise<void>(resolve => setTimeout(resolve, 100))
+        expect(Appearance.getColorScheme()).toBe(systemScheme)
     })
 })
 
