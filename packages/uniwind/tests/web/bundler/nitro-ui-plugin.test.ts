@@ -1,5 +1,8 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import type { RolldownMagicString } from 'rolldown'
+import { parseAst } from 'rolldown/parseAst'
 import { describe, expect, test, vi } from 'vitest'
 import { UniwindBundlerConfig } from '../../../src/bundler/config'
 
@@ -17,6 +20,7 @@ vi.mock('node:fs', async importOriginal => {
     return { ...actual, realpathSync, default: { ...actual, realpathSync } }
 })
 
+type TransformHook = (this: { parse: typeof parseAst }, code: string, id: string) => Promise<{ code: RolldownMagicString } | null>
 type LoadHook = (this: { addWatchFile: (file: string) => void }, id: string) => Promise<{ code: string } | null>
 
 const loadStyles = async (platform: 'ios' | 'android' | undefined) => {
@@ -60,5 +64,27 @@ describe('NitroUI plugin', () => {
             path.join('apps', 'app', 'types', 'uniwind.d.ts'),
         ])
         fromNitroUIConfig.mockRestore()
+    })
+
+    test('compiles components with the MagicString of the Rolldown NitroUI bundles with', async () => {
+        const { default: uniwind } = await import('../../../src/bundler/adapters/nitro-ui/nitro-ui')
+        const appRoot = path.resolve('../../apps/nitro-ui')
+        const plugin = uniwind({ root: appRoot, platform: 'ios' }, { cssEntryFile: './src/global.css' })
+        const transform = plugin.transform as unknown as TransformHook
+        const code = `import { View } from 'nitro-ui-renderer'\nexport const Box = () => <View className="p-4" />`
+        const result = await transform.call({ parse: parseAst }, code, path.join(appRoot, 'src/Box.tsx'))
+
+        expect(result?.code.isRolldownMagicString).toBe(true)
+        expect(result?.code.toString()).toContain('__uniwindFrame("View", "p-4", __uniwindScope)')
+    })
+
+    test('names the NitroUI CLI when it cannot find Rolldown', async () => {
+        const { default: uniwind } = await import('../../../src/bundler/adapters/nitro-ui/nitro-ui')
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uniwind-'))
+        const plugin = uniwind({ root, platform: 'ios' }, { cssEntryFile: './tests/test.css' })
+        const transform = plugin.transform as unknown as TransformHook
+        const code = `import { View } from 'nitro-ui-renderer'\nexport const Box = () => <View className="p-4" />`
+
+        await expect(transform.call({ parse: parseAst }, code, path.join(root, 'Box.tsx'))).rejects.toThrow('through nitro-ui-cli')
     })
 })

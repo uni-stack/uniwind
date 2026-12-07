@@ -1,4 +1,4 @@
-import MagicString from 'magic-string'
+import { RolldownMagicString } from 'rolldown'
 import { parseAst } from 'rolldown/parseAst'
 import { describe, expect, test } from 'vitest'
 import { compileModule } from '../../../src/bundler/adapters/nitro-ui/compile'
@@ -6,7 +6,13 @@ import { compileModule } from '../../../src/bundler/adapters/nitro-ui/compile'
 const compile = (body: string, imports = `import { Image, Text, View } from 'nitro-ui-renderer'`) => {
     const code = `${imports}\n${body}`
 
-    return compileModule(code, parseAst(code, { lang: 'tsx', preserveParens: true }) as never, '/uniwind/compiled.ts', 'App.tsx', MagicString)?.code
+    return compileModule(
+        code,
+        parseAst(code, { lang: 'tsx', preserveParens: true }) as never,
+        '/uniwind/compiled.ts',
+        source => new RolldownMagicString(source),
+    )
+        ?.toString()
 }
 
 // The compiled module without its import line

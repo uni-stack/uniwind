@@ -2,11 +2,12 @@ import { UniwindBundlerConfig } from '@/bundler/config'
 import { compileCSS } from '@/bundler/css-compiler'
 import type { UniwindMetroConfig } from '@/bundler/types'
 import { Platform } from '@/common/consts'
-import type MagicString from 'magic-string'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import type { RolldownMagicString } from 'rolldown'
 import { compileModule } from './compile'
 
 type NitroUIBundlerContext = {
@@ -36,15 +37,20 @@ const resolvePlatformFile = (source: string, importer: string) => {
     return platformExtensions.map(extension => `${base}${extension}`).find(file => fs.existsSync(file)) ?? null
 }
 
-// magic-string is an optional peer dependency that only the NitroUI plugin needs, to compile components
-const loadMagicString = () => {
-    try {
-        const magicString = createRequire(path.join(dirname, 'index.cjs'))('magic-string') as typeof MagicString | { default: typeof MagicString }
+// Components are compiled with Rolldown's native MagicString, and Rolldown builds their source maps from it.
+// Uniwind doesn't depend on Rolldown: it takes the copy NitroUI bundles with, through the app's NitroUI CLI,
+// because Rolldown only accepts MagicStrings of its own.
+const loadMagicString = async (root: string) => {
+    const resolve = (directory: string, specifier: string) => createRequire(path.join(directory, 'package.json')).resolve(specifier)
 
-        // magic-string 1.x is an ES module, which require() returns as a namespace with the class as its default export
-        return 'default' in magicString ? magicString.default : magicString
+    try {
+        const cli = path.dirname(resolve(root, 'nitro-ui-cli/package.json'))
+        const bundler = path.dirname(resolve(cli, 'nitro-ui-bundler/package.json'))
+        const rolldown = await import(pathToFileURL(resolve(bundler, 'rolldown')).href) as { RolldownMagicString: typeof RolldownMagicString }
+
+        return rolldown.RolldownMagicString
     } catch (error) {
-        throw new Error('Uniwind: the NitroUI plugin requires magic-string, install it in your app', { cause: error })
+        throw new Error(`Uniwind: couldn't find the Rolldown NitroUI bundles with, through nitro-ui-cli in ${root}`, { cause: error })
     }
 }
 
@@ -53,7 +59,7 @@ const fromAppRoot = (root: string, file: string) => path.relative(process.cwd(),
 
 // Default export of a NitroUI bundler plugin module, listed with its options under `bundler.plugins` in the app's app.json.
 export default function uniwind(context: NitroUIBundlerContext, config: UniwindMetroConfig | undefined) {
-    const MagicStringClass = loadMagicString()
+    let magicString: ReturnType<typeof loadMagicString> | undefined
     const appConfig = config === undefined ? undefined : {
         ...config,
         cssEntryFile: fromAppRoot(context.root, config.cssEntryFile),
@@ -86,7 +92,7 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
             return resolvePlatformFile(source, importer)
         },
         // `<View className>` and `<Text className>` in the app's components become NitroUI views (see compile.ts)
-        transform(this: PluginContext, code: string, id: string) {
+        async transform(this: PluginContext, code: string, id: string) {
             if (
                 !jsxModule.test(id) || id.includes(`${path.sep}node_modules${path.sep}`) || id.startsWith(sourceDirectory)
                 || !code.includes('nitro-ui-renderer')
@@ -97,7 +103,10 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
             // with parentheses, so `() => (<View />)` gets its block around them
             const program = this.parse(code, { lang: id.endsWith('.tsx') ? 'tsx' : 'jsx', preserveParens: true })
 
-            return compileModule(code, program, compiledRuntime(), id, MagicStringClass) ?? null
+            const MagicStringClass = await (magicString ??= loadMagicString(context.root))
+            const output = compileModule(code, program, compiledRuntime(), source => new MagicStringClass(source))
+
+            return output === undefined ? null : { code: output }
         },
         async load(this: PluginContext, id: string) {
             // The package entry, after installing the NitroUI host

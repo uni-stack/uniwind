@@ -1,5 +1,3 @@
-import type MagicString from 'magic-string'
-
 // Compiles `<View className="...">`, `<Text className="...">` and `<Image className="...">` from `nitro-ui-renderer` in an app's
 // components to Uniwind's own NitroUI views (components/nitro-ui/compiled.ts). The wrapper components and
 // their hooks are gone: a component gets one hook that reads its scope, and each element names its class
@@ -342,9 +340,22 @@ const compiledElement = (code: string, element: Node, kinds: Map<string, Kind>):
     return text === null ? undefined : { element, kind, className, classNameAttribute, text }
 }
 
+// The edits compileModule makes. The plugin passes Rolldown's native MagicString, which Rolldown turns into the module's code and source map.
+export type CodeEditor = {
+    overwrite: (start: number, end: number, content: string) => unknown
+    appendLeft: (index: number, content: string) => unknown
+    appendRight: (index: number, content: string) => unknown
+    prepend: (content: string) => unknown
+    toString: () => string
+}
+
 // Rewrites a module, or returns undefined when it has nothing to compile
-// magic-string is an optional peer dependency, loaded by the plugin
-export const compileModule = (code: string, program: Node, runtimeModule: string, id: string, MagicStringClass: typeof MagicString) => {
+export const compileModule = <Editor extends CodeEditor>(
+    code: string,
+    program: Node,
+    runtimeModule: string,
+    createEditor: (code: string) => Editor,
+) => {
     if (code.includes('@uniwind-no-compile')) {
         return undefined
     }
@@ -429,7 +440,7 @@ export const compileModule = (code: string, program: Node, runtimeModule: string
         return undefined
     }
 
-    const output = new MagicStringClass(code)
+    const output = createEditor(code)
 
     for (const { element, kind, className, classNameAttribute, text } of compiled) {
         const { openingElement, closingElement } = element
@@ -471,8 +482,5 @@ export const compileModule = (code: string, program: Node, runtimeModule: string
         };\n`,
     )
 
-    return {
-        code: output.toString(),
-        map: output.generateMap({ hires: true, source: id, includeContent: true }),
-    }
+    return output
 }
