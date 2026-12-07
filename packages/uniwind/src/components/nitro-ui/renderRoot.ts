@@ -5,8 +5,16 @@ import { updateWindow } from '../../platforms/nitro-ui/host'
 
 let isWindowTracked = false
 
+// syncColorScheme is protected to keep it off the public Uniwind API
+const config = Uniwind as unknown as { syncColorScheme: () => void }
+
 // Uniwind has one window size, and the insets of code outside a component, so they follow the first root
 const trackWindow = (controller: ViewController) => {
+    // On iOS the color scheme can't be read before the app has a window, which may be the case when Uniwind
+    // is installed. NitroUI's splash window exists by the time a root renders, so it is read again before the
+    // first render, and after the root's window is created in registerApp.
+    config.syncColorScheme()
+
     if (isWindowTracked) {
         return
     }
@@ -63,6 +71,10 @@ export const registerApp = (App: ComponentType) => {
         controller.view.setBackgroundColor(0xffffffff)
         renderRoot(createElement(App), controller)
 
-        return new Window(scene, controller)
+        const window = new Window(scene, controller)
+
+        config.syncColorScheme()
+
+        return window
     })
 }

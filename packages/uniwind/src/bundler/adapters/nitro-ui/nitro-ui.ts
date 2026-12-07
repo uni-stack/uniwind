@@ -36,17 +36,6 @@ const resolvePlatformFile = (source: string, importer: string) => {
     return platformExtensions.map(extension => `${base}${extension}`).find(file => fs.existsSync(file)) ?? null
 }
 
-const toPlatform = (platform: NitroUIBundlerContext['platform']) => {
-    switch (platform) {
-        case 'ios':
-            return Platform.iOS
-        case 'android':
-            return Platform.Android
-        default:
-            return Platform.Native
-    }
-}
-
 // magic-string is an optional peer dependency that only the NitroUI plugin needs, to compile components
 const loadMagicString = () => {
     try {
@@ -62,14 +51,17 @@ const fromAppRoot = (root: string, file: string) => path.relative(process.cwd(),
 // Default export of a NitroUI bundler plugin module, listed with its options under `bundler.plugins` in the app's app.json.
 export default function uniwind(context: NitroUIBundlerContext, config: UniwindMetroConfig | undefined) {
     const MagicStringClass = loadMagicString()
-    const bundlerConfig = UniwindBundlerConfig.fromNitroUIConfig(
-        config === undefined ? undefined : {
-            ...config,
-            cssEntryFile: fromAppRoot(context.root, config.cssEntryFile),
-            dtsFile: fromAppRoot(context.root, config.dtsFile ?? 'uniwind-types.d.ts'),
-        },
-        toPlatform(context.platform),
-    )
+    const appConfig = config === undefined ? undefined : {
+        ...config,
+        cssEntryFile: fromAppRoot(context.root, config.cssEntryFile),
+        dtsFile: fromAppRoot(context.root, config.dtsFile ?? 'uniwind-types.d.ts'),
+    }
+    // ios: and android: variants are resolved when the styles are compiled. A build without a platform runs on both,
+    // so it compiles the styles for each and picks them at runtime.
+    const platformConfigs = context.platform === undefined
+        ? [Platform.iOS, Platform.Android].map(platform => UniwindBundlerConfig.fromNitroUIConfig(appConfig, platform))
+        : [UniwindBundlerConfig.fromNitroUIConfig(appConfig, context.platform === 'ios' ? Platform.iOS : Platform.Android)]
+    const bundlerConfig = platformConfigs[0]!
 
     return {
         name: 'uniwind',
@@ -120,17 +112,22 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
             // It is rebuilt when an imported stylesheet or a file scanned for class names changes.
             await bundlerConfig.generateArtifacts(cssArtifactPath, 'uniwind/nitro-ui/types')
             const watch = (file: string) => this.addWatchFile(file)
-            const virtualCode = await compileCSS(bundlerConfig, watch, watch)
-            const stylesFingerprint = createHash('sha256')
-                .update(virtualCode)
-                .update('\0')
-                .update(bundlerConfig.stringifiedThemes)
-                .digest('hex')
+            const virtualCodes = await Promise.all(platformConfigs.map(platformConfig => compileCSS(platformConfig, watch, watch)))
+            const fingerprint = createHash('sha256')
+
+            virtualCodes.forEach(virtualCode => fingerprint.update(virtualCode).update('\0'))
+
+            const stylesFingerprint = fingerprint.update(bundlerConfig.stringifiedThemes).digest('hex')
+            const [iosCode, androidCode] = virtualCodes
+            const stylesheet = androidCode === undefined
+                ? `rt => ${iosCode}`
+                : `Platform.OS === 'android' ? rt => ${androidCode} : rt => ${iosCode}`
 
             return {
                 code: [
                     `import { Uniwind } from 'uniwind'`,
-                    `Uniwind.__reinit(rt => ${virtualCode}, ${bundlerConfig.stringifiedThemes}, '${stylesFingerprint}')`,
+                    ...androidCode === undefined ? [] : [`import { Platform } from 'nitro-ui-core'`],
+                    `Uniwind.__reinit(${stylesheet}, ${bundlerConfig.stringifiedThemes}, '${stylesFingerprint}')`,
                 ].join('\n'),
                 moduleType: 'js',
             }

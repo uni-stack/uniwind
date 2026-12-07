@@ -12,7 +12,7 @@ import {
     ViewControllerContext,
     type ViewRef,
 } from 'nitro-ui-renderer'
-import type { Label } from 'nitro-ui-renderer/hybrids'
+import type { ImageView, Label } from 'nitro-ui-renderer/hybrids'
 import { Component, type ReactNode } from 'react'
 import { ScopedTheme, Uniwind, useCSSVariable, withUniwind } from 'uniwind'
 import '../global.css'
@@ -575,5 +575,153 @@ describe('classes without a NitroUI equivalent', () => {
             expect(textResult.error).toBe(null)
             expect(label.current).not.toBe(null)
         })
+    })
+})
+
+// Classes whose CSS value NitroUI's setters throw on. They used to crash the render.
+describe('classes NitroUI would throw on', () => {
+    const cases = [
+        'grayscale',
+        'blur-sm',
+        'drop-shadow-lg',
+        'grayscale drop-shadow-lg',
+        'leading-tight',
+        'leading-none',
+        'object-scale-down',
+        'bg-auto',
+        'text-inherit',
+        'text-current',
+        'bg-inherit',
+        'border-2',
+        'border-inherit border-2',
+        'whitespace-nowrap',
+        'text-clip',
+        'border-continuous rounded-lg',
+    ]
+
+    cases.forEach(className => {
+        it(`renders "${className}" on View, Text and Image`, async () => {
+            const view = createRef<ViewRef>()
+            const label = createRef<Label>()
+            const image = createRef<ImageView>()
+            const result = await renderSafely(
+                <View className="flex-1">
+                    <View ref={view} className={`w-10 h-10 ${className}`} />
+                    <Text ref={label} className={className}>Hello</Text>
+                    <Image ref={image} className={`w-10 h-10 ${className}`} />
+                </View>,
+            )
+
+            expect(result.error).toBe(null)
+            expect(view.current).not.toBe(null)
+            expect(label.current).not.toBe(null)
+            expect(image.current).not.toBe(null)
+        })
+
+        it(`renders "${className}" on compiled views`, async () => {
+            const after = createRef<ViewRef>()
+
+            function Row() {
+                return (
+                    <View className="flex-row">
+                        <View className={`w-10 h-10 ${className}`} />
+                        <Text className={className}>Hello</Text>
+                        <Image className={`w-10 h-10 ${className}`} />
+                        <View ref={after} className="h-1 w-1" />
+                    </View>
+                )
+            }
+
+            const result = await renderSafely(<Row />)
+
+            expect(result.error).toBe(null)
+            expect(after.current).not.toBe(null)
+        })
+    })
+
+    it('draws a border without a color in black, as CSS does', async () => {
+        const view = createRef<ViewRef>()
+
+        await render(<View ref={view} className="w-10 h-10 border-2" />)
+
+        expect(view.current?.borderWidth).toBe(2)
+        expect(view.current?.borderColor).toBe(processColor('#000000'))
+    })
+
+    it('resolves a relative line height against the font size', async () => {
+        const sized = createRef<Label>()
+        const unsized = createRef<Label>()
+
+        await render(
+            <View>
+                <Text ref={sized} className="text-base leading-tight">Hello</Text>
+                <Text ref={unsized} className="leading-tight">Hello</Text>
+            </View>,
+        )
+
+        expect(sized.current?.lineHeight).toBe(20)
+        expect(unsized.current?.lineHeight).toBeCloseTo(21.25)
+    })
+
+    it('leaves the default color for a color NitroUI can\'t parse', async () => {
+        const plain = createRef<Label>()
+        const inherited = createRef<Label>()
+
+        await render(
+            <View>
+                <Text ref={plain}>Hello</Text>
+                <Text ref={inherited} className="text-inherit">Hello</Text>
+            </View>,
+        )
+
+        expect(inherited.current?.color).toBe(plain.current?.color)
+    })
+
+    it('maps nowrap to one line and text-clip to clipping', async () => {
+        const nowrap = createRef<Label>()
+        const clip = createRef<Label>()
+
+        await render(
+            <View>
+                <Text ref={nowrap} className="whitespace-nowrap">Hello</Text>
+                <Text ref={clip} className="line-clamp-1 text-clip">Hello</Text>
+            </View>,
+        )
+
+        expect(nowrap.current?.numberOfLines).toBe(1)
+        expect(clip.current?.ellipsizeMode).toBe('clip')
+    })
+
+    it('fits an object-scale-down image like contain', async () => {
+        const image = createRef<ImageView>()
+
+        await render(<Image ref={image} className="w-10 h-10 object-scale-down" />)
+
+        expect(image.current?.resizeMode).toBe('contain')
+    })
+})
+
+describe('compiled Text', () => {
+    it('lays out again when a theme changes its typography without a render', async () => {
+        const below = createRef<ViewRef>()
+        let renders = 0
+
+        function Title() {
+            renders++
+
+            return (
+                <View className="items-start">
+                    <Text className="text-[20px] leading-[24px] dark:text-[40px] dark:leading-[48px]">Hello</Text>
+                    <View ref={below} className="h-1 w-1" />
+                </View>
+            )
+        }
+
+        await render(<Title />)
+        expect(frameOf(below)?.y).toBe(24)
+
+        Uniwind.setTheme('dark')
+        await waitFor(() => expect(frameOf(below)?.y).toBe(48))
+        expect(renders).toBe(1)
     })
 })

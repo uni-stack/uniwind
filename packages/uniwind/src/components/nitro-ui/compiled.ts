@@ -14,7 +14,7 @@ import { StyleDependency } from '../../common/consts'
 import { useUniwindContext } from '../../core/context'
 import { UniwindListener } from '../../core/listener'
 import { UniwindStore } from '../../core/native'
-import type { NitroStyles } from '../../core/native/finalizeStyles.nitro'
+import { type NitroStyles, reportUnsupportedStyles } from '../../core/native/finalizeStyles.nitro'
 import type { UniwindContextType } from '../../core/types'
 import { requestLayout } from './renderRoot'
 import { getScreen } from './screen'
@@ -60,6 +60,7 @@ const resolve = (frame: Frame) => {
 
     frame.styles = styles as unknown as NitroStyles
     frame.dependencySum = dependencySum
+    reportUnsupportedStyles(frame.styles, frame.className)
 
     return frame.styles
 }
@@ -162,6 +163,9 @@ const propSetters: Record<Kind, Record<string, (view: NativeView, value: any) =>
         numberOfLines: (view, value) => {
             view.numberOfLines = value ?? 0
         },
+        ellipsizeMode: (view, value) => {
+            view.ellipsizeMode = value ?? 'tail'
+        },
     },
     Image: {
         resizeMode: (view, value) => {
@@ -180,8 +184,11 @@ const isSameLayout = (next: Record<string, any>, previous: Record<string, any>) 
     return keys.length === Object.keys(previous).length && keys.every(key => next[key] === previous[key])
 }
 
-// Writes the difference between two resolved styles to a view. Returns whether its layout changed.
+// Writes the difference between two resolved styles to a view. Returns whether its layout changed:
+// a layout prop, or for Text a typography prop, which changes the size it measures.
 const apply = (view: NativeView, kind: Kind, next: NitroStyles, previous: NitroStyles | undefined) => {
+    let textChanged = false
+
     if (next.layout !== previous?.layout) {
         viewPropsSetters.layout?.(view as never, next.layout, previous?.layout)
     }
@@ -197,6 +204,16 @@ const apply = (view: NativeView, kind: Kind, next: NitroStyles, previous: NitroS
         if (kind === 'Image' && next.style.tintColor !== previous?.style.tintColor) {
             view.setTintColor(next.style.tintColor === undefined ? undefined : processColor(next.style.tintColor))
         }
+
+        // drop shadows, which NitroUI's shared style setter doesn't draw
+        if (kind === 'Image' && next.style.filter !== previous?.style.filter) {
+            view.setDropShadows((next.style.filter ?? []).map(({ dropShadow }) => ({
+                offsetX: dropShadow.offsetX,
+                offsetY: dropShadow.offsetY,
+                standardDeviation: dropShadow.standardDeviation ?? 0,
+                color: processColor(dropShadow.color),
+            })))
+        }
     }
 
     if (next.props !== previous?.props) {
@@ -207,11 +224,12 @@ const apply = (view: NativeView, kind: Kind, next: NitroStyles, previous: NitroS
         for (const key in setters) {
             if (props[key] !== previousProps[key]) {
                 setters[key]!(view, props[key])
+                textChanged ||= kind === 'Text' && key !== 'color'
             }
         }
     }
 
-    return previous !== undefined && !isSameLayout(next.layout, previous.layout)
+    return previous !== undefined && (textChanged || !isSameLayout(next.layout, previous.layout))
 }
 
 const attach = (view: NativeView, state: ViewState) => {

@@ -49,6 +49,7 @@
     "exports": {
         ".": {
             "types": "./dist/module/index.d.ts",
+            "nitro-ui": "./src/platforms/nitro-ui/missing-plugin.ts",
             "style": "./uniwind.css",
             "browser": "./dist/module/index.js",
             "react-native": "./src/index.ts",
@@ -113,8 +114,8 @@
         "metro-cache": "*",
         "@expo/metro-config": "*",
         "metro-transform-worker": "*",
-        "nitro-ui-core": "^0.4.0",
-        "nitro-ui-renderer": "^0.4.0",
+        "nitro-ui-core": ">=0.4.0",
+        "nitro-ui-renderer": ">=0.4.0",
         "magic-string": ">=0.30.0"
     },
     "peerDependenciesMeta": {

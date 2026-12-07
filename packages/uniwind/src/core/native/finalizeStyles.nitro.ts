@@ -1,4 +1,5 @@
 import type { BoxShadow, ImageProps, ImageStyleProps, LinearGradientBackground, StyleProps, TextProps, ViewProps } from 'nitro-ui-renderer'
+import { Logger } from '../logger'
 
 // The resolved style split into NitroUI's layout, style and component props, cached with the class string.
 // The build already maps property names and static values to NitroUI's.
@@ -9,7 +10,15 @@ export type NitroStyles = {
     style: StyleProps & ImageStyleProps
     // For every other component: style with the color under a gradient instead of the gradient
     sharedStyle: StyleProps & ImageStyleProps
-    props: Pick<TextProps, 'color' | 'fontSize' | 'fontWeight' | 'lineHeight' | 'textAlign' | 'numberOfLines'> & Pick<ImageProps, 'resizeMode'>
+    props:
+        & Pick<TextProps, 'color' | 'fontSize' | 'fontWeight' | 'lineHeight' | 'textAlign' | 'numberOfLines' | 'ellipsizeMode'>
+        & Pick<ImageProps, 'resizeMode'>
+}
+
+// What the platform supports, set by the NitroUI host when it is installed (platforms/nitro-ui)
+export const nitroCapabilities = {
+    // Box shadows and drop-shadow filters, which NitroUI throws on below Android 12 (API 31)
+    shadows: true,
 }
 
 type Corner = NonNullable<StyleProps['maskedCorners']>[number]
@@ -55,7 +64,7 @@ const layoutKeys = new Set([
     'overflow',
     'borderWidth',
 ])
-const propKeys = new Set(['color', 'fontSize', 'fontWeight', 'lineHeight', 'textAlign', 'numberOfLines', 'resizeMode'])
+const propKeys = new Set(['color', 'fontSize', 'fontWeight', 'lineHeight', 'textAlign', 'numberOfLines', 'ellipsizeMode', 'resizeMode'])
 const corners: Array<[key: string, corner: Corner]> = [
     ['borderTopLeftRadius', 'topLeft'],
     ['borderTopRightRadius', 'topRight'],
@@ -72,6 +81,89 @@ const gradientDirections: Record<string, number> = {
     'to left': 270,
     'to top left': 315,
 }
+// NitroUI's Text default size, which a relative line height multiplies when no size is set
+const defaultFontSize = 17
+const resizeModes = new Set(['cover', 'contain', 'center', 'stretch'])
+const colorKeys = ['color', 'background', 'borderColor', 'tintColor']
+// CSS keywords that NitroUI's color parser rejects; Uniwind resolves `currentColor` itself
+const colorKeywords = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'currentcolor'])
+// The style keys NitroUI views take (View, Text, Image and the containers); the others are ignored by them
+const nitroStyleKeys = new Set([
+    'opacity',
+    'cornerRadius',
+    'maskedCorners',
+    'cornerCurve',
+    'translateX',
+    'translateY',
+    'translateZ',
+    'scale',
+    'scaleX',
+    'scaleY',
+    'scaleZ',
+    'rotate',
+    'borderColor',
+    'background',
+    'boxShadow',
+    'androidBoxShadowRenderer',
+    'tintColor',
+    'filter',
+])
+// Values of unsupported keys that only restate NitroUI's default, so a class string can have them silently
+const defaultValues: Record<string, Set<unknown>> = {
+    display: new Set(['flex']),
+    visibility: new Set(['visible']),
+    borderStyle: new Set(['solid']),
+    fontStyle: new Set(['normal']),
+    textTransform: new Set(['none']),
+    textDecorationLine: new Set(['none']),
+    letterSpacing: new Set([0]),
+    zIndex: new Set([0, 'auto']),
+    transform: new Set(['none']),
+}
+
+const warned = new Set<string>()
+
+const warnOnce = (key: string, message: string) => {
+    if (!__DEV__ || warned.has(key)) {
+        return
+    }
+
+    warned.add(key)
+    Logger.warn(message)
+}
+
+const isNitroColor = (value: unknown) => typeof value !== 'string' || (value.trim() !== '' && !colorKeywords.has(value.trim().toLowerCase()))
+
+// Splits a CSS value at spaces outside parentheses
+const splitParts = (value: string) => value.trim().split(/\s+(?![^(]*\))/).filter(part => part !== '' && part !== 'undefined')
+
+// Image draws drop-shadow() filters. Other filter functions have no NitroUI equivalent and are left out.
+const toImageFilter = (value: string) => {
+    const functions = value.match(/[a-z-]+\((?:[^()]|\([^()]*\))*\)/gi) ?? []
+    const shadows = functions.flatMap(filter => {
+        if (!filter.startsWith('drop-shadow(')) {
+            warnOnce(
+                `filter:${filter.slice(0, filter.indexOf('('))}`,
+                `the ${
+                    filter.slice(0, filter.indexOf('('))
+                }() filter has no NitroUI equivalent and is ignored. Only drop-shadow() is drawn, on Image.`,
+            )
+
+            return []
+        }
+
+        const parts = splitParts(filter.slice('drop-shadow('.length, -1))
+        const isLengthPart = (part: string) => /^-?\d*\.?\d+(px)?$/.test(part)
+        const [offsetX = 0, offsetY = 0, blurRadius = 0] = parts.filter(isLengthPart).map(part => parseFloat(part))
+        const color = parts.find(part => !isLengthPart(part)) ?? '#000000'
+
+        // CSS blurs a drop shadow by a standard deviation of half its blur radius
+        return isNitroColor(color) ? [{ dropShadow: { offsetX, offsetY, standardDeviation: blurRadius / 2, color } }] : []
+    })
+
+    return shadows.length > 0 ? shadows : undefined
+}
+
 // Shared by every class string without props of a kind, so they keep one identity
 const empty = Object.freeze({})
 
@@ -163,7 +255,66 @@ const toGradient = (value: string): LinearGradientBackground | undefined => {
 // Normalizes the values that depend on the cascade or on variables, then splits the props per component
 export const finalizeStyles = (styles: Record<string, any>): NitroStyles => {
     if (styles.lineHeight !== undefined && styles.lineHeight < 6) {
-        styles.lineHeight *= styles.fontSize
+        styles.lineHeight *= typeof styles.fontSize === 'number' ? styles.fontSize : defaultFontSize
+    }
+
+    // NitroUI throws on a line height that isn't a positive number
+    if (styles.lineHeight !== undefined && !(Number.isFinite(styles.lineHeight) && styles.lineHeight > 0)) {
+        delete styles.lineHeight
+    }
+
+    // NitroUI throws on a color it can't parse, such as a CSS keyword
+    for (const key of colorKeys) {
+        if (styles[key] !== undefined && !isNitroColor(styles[key])) {
+            warnOnce(`color:${styles[key]}`, `the color "${styles[key]}" has no NitroUI equivalent and is ignored.`)
+            delete styles[key]
+        }
+    }
+
+    // A border without a color is black, as on React Native
+    if (styles.borderStyle !== undefined && styles.borderColor === undefined) {
+        styles.borderColor = '#000000'
+    }
+
+    if (styles.resizeMode !== undefined && !resizeModes.has(styles.resizeMode)) {
+        warnOnce(`resizeMode:${styles.resizeMode}`, `"${styles.resizeMode}" has no NitroUI image resize mode and is ignored.`)
+        delete styles.resizeMode
+    }
+
+    // `truncate` and `whitespace-nowrap` keep the text on one line, which NitroUI ends with an ellipsis by default
+    if (styles.whiteSpace === 'nowrap' && styles.numberOfLines === undefined) {
+        styles.numberOfLines = 1
+    }
+
+    if (styles.whiteSpace !== undefined) {
+        delete styles.whiteSpace
+    }
+
+    // line-clamp-* set the line count with the box display that clamps text in CSS. NitroUI only needs the count.
+    if (styles.boxOrient !== undefined) {
+        delete styles.boxOrient
+
+        if (styles.display !== 'none') {
+            delete styles.display
+        }
+    }
+
+    if (styles.textOverflow !== undefined) {
+        if (styles.textOverflow === 'clip') {
+            styles.ellipsizeMode = 'clip'
+        }
+
+        delete styles.textOverflow
+    }
+
+    if (typeof styles.filter === 'string') {
+        const filter = toImageFilter(styles.filter)
+
+        if (filter === undefined) {
+            delete styles.filter
+        } else {
+            styles.filter = filter
+        }
     }
 
     if (styles.fontWeight !== undefined) {
@@ -189,6 +340,12 @@ export const finalizeStyles = (styles: Record<string, any>): NitroStyles => {
 
     if (typeof styles.boxShadow === 'string') {
         styles.boxShadow = toBoxShadows(styles.boxShadow)
+    }
+
+    if (!nitroCapabilities.shadows && (styles.boxShadow !== undefined || styles.filter !== undefined)) {
+        warnOnce('shadows', 'shadows need Android 12 (API 31) or later, and are not drawn on this device.')
+        delete styles.boxShadow
+        delete styles.filter
     }
 
     // NitroUI has one background, where a gradient is drawn instead of the color
@@ -243,4 +400,26 @@ export const finalizeStyles = (styles: Record<string, any>): NitroStyles => {
         sharedStyle,
         props: props ?? empty,
     } as NitroStyles
+}
+
+const reported = new WeakSet<object>()
+
+// Warns once in development about the classes of a class string that NitroUI views can't draw. Called where the
+// styles are written to NitroUI views: withUniwind and useResolveClassNames may pass the keys to other components.
+export const reportUnsupportedStyles = (styles: NitroStyles, className: string) => {
+    if (!__DEV__ || reported.has(styles.style)) {
+        return
+    }
+
+    reported.add(styles.style)
+
+    for (const key in styles.style) {
+        const value = (styles.style as Record<string, unknown>)[key]
+
+        if (nitroStyleKeys.has(key) || value === undefined || defaultValues[key]?.has(value)) {
+            continue
+        }
+
+        warnOnce(`key:${key}`, `"${key}" (from "${className}") has no NitroUI equivalent and is ignored.`)
+    }
 }

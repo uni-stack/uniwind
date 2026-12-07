@@ -1,4 +1,4 @@
-import { finalizeStyles } from '../../../src/core/native/finalizeStyles.nitro'
+import { finalizeStyles, nitroCapabilities, reportUnsupportedStyles } from '../../../src/core/native/finalizeStyles.nitro'
 
 describe('finalizeStyles on NitroUI', () => {
     test('splits the props per component', () => {
@@ -94,5 +94,96 @@ describe('finalizeStyles on NitroUI', () => {
 
         expect(styles.props).toEqual({ fontSize: 16, lineHeight: 24 })
         expect(styles.style).toEqual({ scaleX: 0.9, scaleY: 2 })
+    })
+})
+
+describe('finalizeStyles on NitroUI, values NitroUI would throw on', () => {
+    let warn: jest.SpyInstance
+
+    beforeEach(() => {
+        warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+        warn.mockRestore()
+        nitroCapabilities.shadows = true
+    })
+
+    test('parses drop shadows into Image filters and drops other filter functions', () => {
+        expect(finalizeStyles({ filter: 'drop-shadow(0 4 4 #00000026) grayscale(1)' }).style).toEqual({
+            filter: [{ dropShadow: { offsetX: 0, offsetY: 4, standardDeviation: 2, color: '#00000026' } }],
+        })
+        expect(finalizeStyles({ filter: 'blur(8px)' }).style).toEqual({})
+        expect(finalizeStyles({ filter: 'undefined undefined' }).style).toEqual({})
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('grayscale() filter'))
+    })
+
+    test('resolves relative line heights against the font size, or NitroUI\'s default without one', () => {
+        expect(finalizeStyles({ fontSize: 20, lineHeight: 1.5 }).props).toMatchObject({ fontSize: 20, lineHeight: 30 })
+        expect(finalizeStyles({ lineHeight: 1.25 }).props).toEqual({ lineHeight: 21.25 })
+        expect(finalizeStyles({ lineHeight: 24 }).props).toEqual({ lineHeight: 24 })
+    })
+
+    test('drops line heights NitroUI rejects', () => {
+        expect(finalizeStyles({ lineHeight: 0 }).props).toEqual({})
+        expect(finalizeStyles({ lineHeight: Number.NaN }).props).toEqual({})
+        expect(finalizeStyles({ lineHeight: 'normal' }).props).toEqual({})
+    })
+
+    test('drops colors NitroUI can\'t parse', () => {
+        const styles = finalizeStyles({ color: 'inherit', background: 'currentcolor', borderColor: '#ff0000', tintColor: '' })
+
+        expect(styles.props).toEqual({})
+        expect(styles.style).toEqual({ borderColor: '#ff0000' })
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('"inherit"'))
+    })
+
+    test('gives a border without a color CSS\'s black', () => {
+        expect(finalizeStyles({ borderWidth: 2, borderStyle: 'solid' }).style).toEqual({ borderStyle: 'solid', borderColor: '#000000' })
+        expect(finalizeStyles({ borderWidth: 2, borderStyle: 'solid', borderColor: '#ff0000' }).style).toMatchObject({ borderColor: '#ff0000' })
+    })
+
+    test('drops resize modes NitroUI has no case for', () => {
+        expect(finalizeStyles({ resizeMode: 'repeat' }).props).toEqual({})
+        expect(finalizeStyles({ resizeMode: 'contain' }).props).toEqual({ resizeMode: 'contain' })
+    })
+
+    test('maps nowrap to one line and text-clip to a clipping ellipsize mode', () => {
+        expect(finalizeStyles({ whiteSpace: 'nowrap' }).props).toEqual({ numberOfLines: 1 })
+        expect(finalizeStyles({ whiteSpace: 'nowrap', numberOfLines: 3 }).props).toEqual({ numberOfLines: 3 })
+        expect(finalizeStyles({ whiteSpace: 'normal' }).props).toEqual({})
+        expect(finalizeStyles({ textOverflow: 'clip' }).props).toEqual({ ellipsizeMode: 'clip' })
+    })
+
+    test('keeps only the line count of line-clamp', () => {
+        expect(finalizeStyles({ display: 'flex', boxOrient: 'vertical', numberOfLines: 2 })).toMatchObject({ style: {}, props: { numberOfLines: 2 } })
+        expect(finalizeStyles({ display: 'flow', boxOrient: 'horizontal', numberOfLines: 0 })).toMatchObject({
+            style: {},
+            props: { numberOfLines: 0 },
+        })
+        expect(finalizeStyles({ display: 'none', boxOrient: 'vertical', numberOfLines: 2 }).style).toEqual({ display: 'none' })
+    })
+
+    test('drops shadows on devices that can\'t draw them', () => {
+        nitroCapabilities.shadows = false
+
+        expect(finalizeStyles({ boxShadow: '0 4 6 -4 #0000001a', filter: 'drop-shadow(0 4 4 #00000026)', opacity: 0.5 }).style).toEqual({
+            opacity: 0.5,
+        })
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('API 31'))
+    })
+
+    test('warns once about style keys NitroUI ignores, unless they hold the default', () => {
+        reportUnsupportedStyles(finalizeStyles({ display: 'flex', zIndex: 0, opacity: 1 }), 'flex z-0')
+        expect(warn).not.toHaveBeenCalled()
+
+        const styles = finalizeStyles({ zIndex: 10 })
+
+        reportUnsupportedStyles(styles, 'z-10')
+        reportUnsupportedStyles(styles, 'z-10')
+        reportUnsupportedStyles(finalizeStyles({ zIndex: 20 }), 'z-20')
+
+        expect(warn).toHaveBeenCalledTimes(1)
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('"zIndex" (from "z-10")'))
     })
 })

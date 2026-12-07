@@ -11,16 +11,38 @@ export class UniwindConfigBuilder {
     protected _themes = ['light', 'dark']
     #hasAdaptiveThemes = true
     #currentTheme: ThemeName = ColorScheme.Light
+    #colorScheme: ColorScheme | undefined
 
     protected attachHost() {
         const host = getHost()
 
-        this.updateAdaptiveTheme(host.getColorScheme())
+        this.applyColorScheme(host.getColorScheme())
 
         host.onColorSchemeChange(colorScheme => {
-            this.updateAdaptiveTheme(colorScheme)
+            this.applyColorScheme(colorScheme)
             UniwindListener.notify([StyleDependency.ColorScheme])
         })
+    }
+
+    // Reads the color scheme again, for a host that could not tell it when it was installed
+    // (NitroUI on iOS, before the app's first window exists)
+    protected syncColorScheme() {
+        const colorScheme = getHost().getColorScheme()
+
+        if (this.applyColorScheme(colorScheme)) {
+            UniwindListener.notify([StyleDependency.ColorScheme])
+        }
+    }
+
+    // Returns whether the color scheme changed
+    private applyColorScheme(colorScheme: ColorScheme) {
+        const changed = this.#colorScheme !== colorScheme
+
+        this.#colorScheme = colorScheme
+        this.onColorSchemeChange(colorScheme)
+        this.updateAdaptiveTheme(colorScheme)
+
+        return changed
     }
 
     private updateAdaptiveTheme(colorScheme: ColorScheme) {
@@ -99,6 +121,11 @@ export class UniwindConfigBuilder {
     }
 
     protected onThemeChange() {
+        // noop
+    }
+
+    // oxlint-disable-next-line typescript/no-unused-vars
+    protected onColorSchemeChange(colorScheme: ColorScheme) {
         // noop
     }
 }

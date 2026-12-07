@@ -5,6 +5,7 @@ describe('toNitro', () => {
         expect(toNitro(['backgroundColor', 'vars["--color-red-500"]'])).toEqual([['background', 'vars["--color-red-500"]']])
         expect(toNitro(['accentColor', '"#ffffff"'])).toEqual([['tintColor', '"#ffffff"']])
         expect(toNitro(['WebkitLineClamp', 2])).toEqual([['numberOfLines', 2]])
+        expect(toNitro(['borderCurve', '"continuous"'])).toEqual([['cornerCurve', '"continuous"']])
         expect(toNitro(['opacity', 0.5])).toEqual([['opacity', 0.5]])
     })
 
@@ -23,6 +24,7 @@ describe('toNitro', () => {
     test('maps static values', () => {
         expect(toNitro(['textAlign', '"right"'])).toEqual([['textAlign', '"end"']])
         expect(toNitro(['objectFit', '"fill"'])).toEqual([['resizeMode', '"stretch"']])
+        expect(toNitro(['objectFit', '"scale-down"'])).toEqual([['resizeMode', '"contain"']])
         expect(toNitro(['WebkitLineClamp', '"unset"'])).toEqual([['numberOfLines', 0]])
         expect(toNitro(['rotateZ', '"-90deg"'])).toEqual([['rotate', -90]])
         expect(toNitro(['flexBasis', '"auto"'])).toEqual([['flex', 0]])

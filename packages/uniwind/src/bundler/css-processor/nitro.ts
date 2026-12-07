@@ -8,6 +8,7 @@ const renames: Record<string, Array<string>> = {
     experimental_backgroundImage: ['backgroundImage'],
     accentColor: ['tintColor'],
     objectFit: ['resizeMode'],
+    borderCurve: ['cornerCurve'],
     WebkitLineClamp: ['numberOfLines'],
     rotateZ: ['rotate'],
     start: ['left'],
@@ -34,7 +35,8 @@ const renames: Record<string, Array<string>> = {
 }
 const literals: Record<string, Record<string, unknown>> = {
     textAlign: { '"left"': '"start"', '"right"': '"end"' },
-    resizeMode: { '"fill"': '"stretch"', '"none"': '"center"' },
+    // scale-down shrinks a large image to fit and keeps a small one at its size; contain is the closest mode
+    resizeMode: { '"fill"': '"stretch"', '"none"': '"center"', '"scale-down"': '"contain"' },
     numberOfLines: { '"unset"': 0, '"none"': 0 },
 }
 // NitroUI throws on keywords for lengths, an unset length is its auto

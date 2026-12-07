@@ -1,7 +1,7 @@
 import { ViewControllerContext } from 'nitro-ui-renderer'
 import { use, useLayoutEffect, useMemo } from 'react'
 import { UniwindStore } from '../../core/native'
-import type { NitroStyles } from '../../core/native/finalizeStyles.nitro'
+import { type NitroStyles, reportUnsupportedStyles } from '../../core/native/finalizeStyles.nitro'
 import type { ComponentState } from '../../core/types'
 import { useStyle as useNativeStyle } from '../native/useStyle'
 import { getScreen } from './screen'
@@ -13,6 +13,8 @@ export const useStyle = (className: string | undefined, componentProps: Record<s
     const screen = getScreen(use(ViewControllerContext))
     const styles = useNativeStyle(className, componentProps, state, screen) as unknown as NitroStyles
     const usesInsets = UniwindStore.usesInsets(className)
+
+    reportUnsupportedStyles(styles, className ?? '')
 
     useLayoutEffect(() => usesInsets ? screen?.watch() : undefined, [screen, usesInsets])
 

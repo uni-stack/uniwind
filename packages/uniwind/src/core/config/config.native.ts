@@ -1,4 +1,4 @@
-import { StyleDependency } from '../../common/consts'
+import { type ColorScheme, StyleDependency } from '../../common/consts'
 import { UniwindListener } from '../listener'
 import { Logger } from '../logger'
 import { UniwindStore } from '../native'
@@ -55,6 +55,10 @@ class UniwindConfigBuilder extends UniwindConfigBuilderBase {
 
     protected onThemeChange() {
         UniwindStore.runtime.currentThemeName = this.currentTheme
+    }
+
+    protected onColorSchemeChange(colorScheme: ColorScheme) {
+        UniwindStore.runtime.colorScheme = colorScheme
     }
 }
 
