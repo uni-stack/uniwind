@@ -8,7 +8,7 @@
 // styles straight to their views, without a render.
 
 import { Application, processColor, registerView, ViewControllerContext, viewPropsSetters } from 'nitro-ui-renderer'
-import { Label } from 'nitro-ui-renderer/hybrids'
+import { ImageView, Label } from 'nitro-ui-renderer/hybrids'
 import { use } from 'react'
 import { StyleDependency } from '../../common/consts'
 import { useUniwindContext } from '../../core/context'
@@ -349,7 +349,7 @@ dependencies.forEach(dependency => {
     }, [dependency])
 })
 
-const register = registerView as unknown as (type: string, factory: () => unknown, setters: object) => unknown
+const register = registerView as unknown as (type: string, factory: (props: any) => unknown, setters: object) => unknown
 
 const withFrame = (setters: object) =>
     Object.assign(Object.create(viewPropsSetters) as object, setters, {
@@ -361,7 +361,8 @@ export const ViewType = register('UniwindView', () => Application.createView(), 
 // Text takes its content as `text`, as NitroUI treats string children as content only for its own Text
 export const TextType = register(
     'UniwindText',
-    () => new Label(),
+    // iOS picks the text renderer when the label is created
+    (props: { iosRenderer?: Label['iosRenderer'] }) => new Label(props.iosRenderer),
     withFrame({
         text: (view: NativeView, value: unknown) => {
             // what React renders of each child: nothing for null, undefined and booleans
@@ -387,23 +388,10 @@ export const TextType = register(
     }),
 )
 
-let ImageView: (new () => unknown) | undefined
-
-// NitroUI doesn't export its image view yet, so it is taken from Nitro, which installs it before any JavaScript
-// runs. The name is the one NitroUI's generated code uses (ImageView.cjs).
-// TODO: import ImageView from 'nitro-ui-renderer/hybrids' once https://github.com/margelo/nitro-ui/pull/1025 is released
-const createImageView = () => {
-    ImageView ??= (globalThis as unknown as { NitroModulesProxy: { getHybridClass(name: string): new () => unknown } })
-        .NitroModulesProxy
-        .getHybridClass('renderer.ImageView')
-
-    return new ImageView()
-}
-
 // The props of NitroUI's Image (components/Image/Image.tsx)
 export const ImageType = register(
     'UniwindImage',
-    createImageView,
+    () => new ImageView(),
     withFrame({
         image: (view: NativeView, value: unknown) => {
             view.image = value
@@ -413,6 +401,9 @@ export const ImageType = register(
         },
         decodeSize: (view: NativeView, value: unknown) => {
             view.decodeSize = value
+        },
+        androidEnableHardwareBitmap: (view: NativeView, value: unknown) => {
+            view.androidEnableHardwareBitmap = value
         },
     }),
 )
