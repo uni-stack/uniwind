@@ -597,6 +597,11 @@ describe('classes NitroUI would throw on', () => {
         'whitespace-nowrap',
         'text-clip',
         'border-continuous rounded-lg',
+        'shadow-md shadow-inherit',
+        'ring-2 ring-inherit',
+        'bg-linear-to-r from-inherit to-red-500',
+        'accent-auto',
+        'leading-[150%]',
     ]
 
     cases.forEach(className => {

@@ -15,10 +15,17 @@ export type NitroStyles = {
         & Pick<ImageProps, 'resizeMode'>
 }
 
+// CSS keywords that NitroUI's color parser rejects; Uniwind resolves `currentColor` itself
+const colorKeywords = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'currentcolor', 'auto'])
+
 // What the platform supports, set by the NitroUI host when it is installed (platforms/nitro-ui)
 export const nitroCapabilities = {
     // Box shadows and drop-shadow filters, which NitroUI throws on below Android 12 (API 31)
     shadows: true,
+    // Whether NitroUI parses a color, which its setters throw on otherwise. The host checks with NitroUI's own
+    // parser; this stand-in, for tests, rejects the CSS keywords a stylesheet can produce.
+    isColor: (value: unknown) =>
+        typeof value === 'number' || (typeof value === 'string' && value.trim() !== '' && !colorKeywords.has(value.trim().toLowerCase())),
 }
 
 type Corner = NonNullable<StyleProps['maskedCorners']>[number]
@@ -85,8 +92,6 @@ const gradientDirections: Record<string, number> = {
 const defaultFontSize = 17
 const resizeModes = new Set(['cover', 'contain', 'center', 'stretch'])
 const colorKeys = ['color', 'background', 'borderColor', 'tintColor']
-// CSS keywords that NitroUI's color parser rejects; Uniwind resolves `currentColor` itself
-const colorKeywords = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer', 'currentcolor'])
 // The style keys NitroUI views take (View, Text, Image and the containers); the others are ignored by them
 const nitroStyleKeys = new Set([
     'opacity',
@@ -132,7 +137,16 @@ const warnOnce = (key: string, message: string) => {
     Logger.warn(message)
 }
 
-const isNitroColor = (value: unknown) => typeof value !== 'string' || (value.trim() !== '' && !colorKeywords.has(value.trim().toLowerCase()))
+// Warns about and rejects a color NitroUI would throw on
+const isNitroColor = (value: unknown) => {
+    if (nitroCapabilities.isColor(value)) {
+        return true
+    }
+
+    warnOnce(`color:${String(value)}`, `the color "${String(value)}" has no NitroUI equivalent and is ignored.`)
+
+    return false
+}
 
 // Splits a CSS value at spaces outside parentheses
 const splitParts = (value: string) => value.trim().split(/\s+(?![^(]*\))/).filter(part => part !== '' && part !== 'undefined')
@@ -216,7 +230,7 @@ const toBoxShadows = (value: string) =>
         const lengths = parts.filter(isLengthPart).map(part => parseFloat(part))
         const color = parts.find(part => part !== 'inset' && !isLengthPart(part))
 
-        if (color === undefined || lengths.every(length => length === 0)) {
+        if (color === undefined || lengths.every(length => length === 0) || !isNitroColor(color)) {
             return []
         }
 
@@ -231,7 +245,8 @@ const toGradient = (value: string): LinearGradientBackground | undefined => {
     const hasDirection = /^(to |-?[\d.]+deg)/.test(first)
     const stops = (hasDirection ? rest : [first, ...rest]).map(stop => stop.split(' '))
 
-    if (stops.length < 2) {
+    // A gradient with a color NitroUI can't parse is left out, keeping the background color under it
+    if (stops.length < 2 || !stops.every(([color]) => isNitroColor(color))) {
         return undefined
     }
 
@@ -254,19 +269,30 @@ const toGradient = (value: string): LinearGradientBackground | undefined => {
 
 // Normalizes the values that depend on the cascade or on variables, then splits the props per component
 export const finalizeStyles = (styles: Record<string, any>): NitroStyles => {
-    if (styles.lineHeight !== undefined && styles.lineHeight < 6) {
-        styles.lineHeight *= typeof styles.fontSize === 'number' ? styles.fontSize : defaultFontSize
+    const fontSize = typeof styles.fontSize === 'number' ? styles.fontSize : defaultFontSize
+
+    // A percent line height is relative to the font size, as a multiplier is
+    if (typeof styles.lineHeight === 'string' && styles.lineHeight.trim().endsWith('%')) {
+        styles.lineHeight = parseFloat(styles.lineHeight) / 100 * fontSize
+    } else if (typeof styles.lineHeight === 'number' && styles.lineHeight < 6) {
+        styles.lineHeight *= fontSize
     }
 
-    // NitroUI throws on a line height that isn't a positive number
+    // NitroUI throws on a line height that isn't a positive number. Without one it uses the font's, as CSS `normal`.
     if (styles.lineHeight !== undefined && !(Number.isFinite(styles.lineHeight) && styles.lineHeight > 0)) {
+        if (styles.lineHeight !== 'normal') {
+            warnOnce(
+                `lineHeight:${String(styles.lineHeight)}`,
+                `the line height "${String(styles.lineHeight)}" has no NitroUI equivalent and is ignored.`,
+            )
+        }
+
         delete styles.lineHeight
     }
 
     // NitroUI throws on a color it can't parse, such as a CSS keyword
     for (const key of colorKeys) {
         if (styles[key] !== undefined && !isNitroColor(styles[key])) {
-            warnOnce(`color:${styles[key]}`, `the color "${styles[key]}" has no NitroUI equivalent and is ignored.`)
             delete styles[key]
         }
     }
@@ -406,8 +432,17 @@ const reported = new WeakSet<object>()
 
 // Warns once in development about the classes of a class string that NitroUI views can't draw. Called where the
 // styles are written to NitroUI views: withUniwind and useResolveClassNames may pass the keys to other components.
-export const reportUnsupportedStyles = (styles: NitroStyles, className: string) => {
-    if (!__DEV__ || reported.has(styles.style)) {
+export const reportUnsupportedStyles = (styles: NitroStyles, className: string, component?: string) => {
+    if (!__DEV__) {
+        return
+    }
+
+    // The same class string can style an Image, which draws it, and other components, which don't
+    if (component !== undefined && component !== 'Image' && 'filter' in styles.style) {
+        warnOnce(`filter:${component}`, `drop-shadow() (from "${className}") is only drawn on Image, not on ${component}.`)
+    }
+
+    if (reported.has(styles.style)) {
         return
     }
 
@@ -417,6 +452,15 @@ export const reportUnsupportedStyles = (styles: NitroStyles, className: string) 
         const value = (styles.style as Record<string, unknown>)[key]
 
         if (nitroStyleKeys.has(key) || value === undefined || defaultValues[key]?.has(value)) {
+            continue
+        }
+
+        if (key === 'display' && value === 'none') {
+            warnOnce(
+                'display:none',
+                `NitroUI has no \`display: none\` (from "${className}"), the view stays visible. Render it conditionally instead.`,
+            )
+
             continue
         }
 

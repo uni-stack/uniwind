@@ -6,7 +6,7 @@ import { useMergedProps, useStyle } from './useStyle'
 export const TextInput = (props: ComponentProps<typeof NitroTextInput>) => {
     const { className, ...componentProps } = props
     const press = usePressGesture(className, props.gestureRecognizers)
-    const { layout, sharedStyle: style } = useStyle(className, props, { isPressed: press.isPressed })
+    const { layout, sharedStyle: style } = useStyle(className, props, { isPressed: press.isPressed }, 'TextInput')
 
     return (
         <NitroTextInput

@@ -6,7 +6,7 @@ import { useMergedProps, useStyle } from './useStyle'
 export const View = (props: ComponentProps<typeof NitroView>) => {
     const { className, ...componentProps } = props
     const press = usePressGesture(className, props.gestureRecognizers)
-    const { layout, style } = useStyle(className, props, { isPressed: press.isPressed })
+    const { layout, style } = useStyle(className, props, { isPressed: press.isPressed }, 'View')
 
     return (
         <NitroView

@@ -124,10 +124,17 @@ describe('finalizeStyles on NitroUI, values NitroUI would throw on', () => {
         expect(finalizeStyles({ lineHeight: 24 }).props).toEqual({ lineHeight: 24 })
     })
 
-    test('drops line heights NitroUI rejects', () => {
+    test('resolves percent line heights against the font size', () => {
+        expect(finalizeStyles({ fontSize: 20, lineHeight: '150%' }).props).toMatchObject({ lineHeight: 30 })
+        expect(finalizeStyles({ lineHeight: '200%' }).props).toEqual({ lineHeight: 34 })
+    })
+
+    test('drops line heights NitroUI rejects, warning unless it is the default', () => {
+        expect(finalizeStyles({ lineHeight: 'normal' }).props).toEqual({})
+        expect(warn).not.toHaveBeenCalled()
         expect(finalizeStyles({ lineHeight: 0 }).props).toEqual({})
         expect(finalizeStyles({ lineHeight: Number.NaN }).props).toEqual({})
-        expect(finalizeStyles({ lineHeight: 'normal' }).props).toEqual({})
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('line height "0"'))
     })
 
     test('drops colors NitroUI can\'t parse', () => {
@@ -136,6 +143,29 @@ describe('finalizeStyles on NitroUI, values NitroUI would throw on', () => {
         expect(styles.props).toEqual({})
         expect(styles.style).toEqual({ borderColor: '#ff0000' })
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('"inherit"'))
+    })
+
+    test('drops shadows and gradients with colors NitroUI can\'t parse', () => {
+        expect(finalizeStyles({ boxShadow: '0 4 6 -4 inherit, 0 1 2 0 #0000001a' }).style).toEqual({
+            boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 2, spreadDistance: 0, color: '#0000001a', inset: false }],
+        })
+        expect(finalizeStyles({ background: '#000000', backgroundImage: 'to right, inherit 0%, #0000ff 100%' }).style).toEqual({
+            background: '#000000',
+        })
+        expect(finalizeStyles({ tintColor: 'auto' }).style).toEqual({})
+    })
+
+    test('checks colors with the parser the host gives', () => {
+        const isColor = nitroCapabilities.isColor
+
+        nitroCapabilities.isColor = value => value !== 'not-a-color'
+
+        try {
+            expect(finalizeStyles({ color: 'not-a-color', borderColor: 'inherit' }).props).toEqual({})
+            expect(finalizeStyles({ borderColor: 'inherit' }).style).toEqual({ borderColor: 'inherit' })
+        } finally {
+            nitroCapabilities.isColor = isColor
+        }
     })
 
     test('gives a border without a color CSS\'s black', () => {
@@ -185,5 +215,21 @@ describe('finalizeStyles on NitroUI, values NitroUI would throw on', () => {
 
         expect(warn).toHaveBeenCalledTimes(1)
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('"zIndex" (from "z-10")'))
+    })
+
+    test('explains that display: none keeps the view visible', () => {
+        reportUnsupportedStyles(finalizeStyles({ display: 'none' }), 'hidden')
+
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('no `display: none` (from "hidden")'))
+    })
+
+    test('warns about drop shadows on components other than Image', () => {
+        const styles = finalizeStyles({ filter: 'drop-shadow(0 4 4 #00000026)' })
+
+        reportUnsupportedStyles(styles, 'drop-shadow-lg', 'Image')
+        expect(warn).not.toHaveBeenCalled()
+
+        reportUnsupportedStyles(styles, 'drop-shadow-lg', 'View')
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('only drawn on Image, not on View'))
     })
 })

@@ -60,7 +60,7 @@ const resolve = (frame: Frame) => {
 
     frame.styles = styles as unknown as NitroStyles
     frame.dependencySum = dependencySum
-    reportUnsupportedStyles(frame.styles, frame.className)
+    reportUnsupportedStyles(frame.styles, frame.className, frame.kind)
 
     return frame.styles
 }
