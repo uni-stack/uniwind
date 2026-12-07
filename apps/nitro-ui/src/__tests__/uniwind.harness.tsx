@@ -602,6 +602,9 @@ describe('classes NitroUI would throw on', () => {
         'bg-linear-to-r from-inherit to-red-500',
         'accent-auto',
         'leading-[150%]',
+        'w-[calc(100%-20px)] h-[calc(100%-1rem)]',
+        'rounded-[50%]',
+        'overflow-auto',
     ]
 
     cases.forEach(className => {

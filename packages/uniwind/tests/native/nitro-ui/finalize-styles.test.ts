@@ -168,6 +168,20 @@ describe('finalizeStyles on NitroUI, values NitroUI would throw on', () => {
         }
     })
 
+    test('drops lengths NitroUI can\'t parse', () => {
+        expect(finalizeStyles({ width: '100%-20', height: '50%', marginLeft: 'auto', paddingLeft: 'auto', gap: 4 }).layout).toEqual({
+            height: '50%',
+            marginLeft: 'auto',
+            gap: 4,
+        })
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('length "100%-20" (width)'))
+    })
+
+    test('warns about a corner radius NitroUI can\'t draw', () => {
+        expect(finalizeStyles({ borderRadius: '50%' }).style).toEqual({ cornerRadius: 0 })
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('corner radius "50%"'))
+    })
+
     test('gives a border without a color CSS\'s black', () => {
         expect(finalizeStyles({ borderWidth: 2, borderStyle: 'solid' }).style).toEqual({ borderStyle: 'solid', borderColor: '#000000' })
         expect(finalizeStyles({ borderWidth: 2, borderStyle: 'solid', borderColor: '#ff0000' }).style).toMatchObject({ borderColor: '#ff0000' })

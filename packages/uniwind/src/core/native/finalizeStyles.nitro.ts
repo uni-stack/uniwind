@@ -88,6 +88,37 @@ const gradientDirections: Record<string, number> = {
     'to left': 270,
     'to top left': 315,
 }
+// Layout props NitroUI takes as a number or a percent string, and throws on any other string
+const lengthKeys = new Set([
+    'width',
+    'height',
+    'minWidth',
+    'maxWidth',
+    'minHeight',
+    'maxHeight',
+    'gap',
+    'rowGap',
+    'columnGap',
+    'top',
+    'right',
+    'bottom',
+    'left',
+    'marginTop',
+    'marginRight',
+    'marginBottom',
+    'marginLeft',
+    'marginHorizontal',
+    'marginVertical',
+    'margin',
+    'paddingTop',
+    'paddingRight',
+    'paddingBottom',
+    'paddingLeft',
+    'paddingHorizontal',
+    'paddingVertical',
+    'padding',
+])
+const isLength = (key: string, value: string) => /^-?(\d+\.?\d*|\.\d+)%$/.test(value) || (value === 'auto' && key.startsWith('margin'))
 // NitroUI's Text default size, which a relative line height multiplies when no size is set
 const defaultFontSize = 17
 const resizeModes = new Set(['cover', 'contain', 'center', 'stretch'])
@@ -211,6 +242,10 @@ const mergeCorners = (styles: Record<string, any>) => {
         return
     }
 
+    radii.filter(radius => radius !== undefined && !isNumber(radius)).forEach(radius => {
+        warnOnce(`radius:${String(radius)}`, `the corner radius "${String(radius)}" has no NitroUI equivalent and is ignored.`)
+    })
+
     const roundedCorners = corners.filter((_, index) => radii[index] > 0).map(([, corner]) => corner)
 
     corners.forEach(([key]) => delete styles[key])
@@ -288,6 +323,14 @@ export const finalizeStyles = (styles: Record<string, any>): NitroStyles => {
         }
 
         delete styles.lineHeight
+    }
+
+    // NitroUI throws on a length it can't parse, such as a calc() Uniwind couldn't resolve
+    for (const key in styles) {
+        if (lengthKeys.has(key) && typeof styles[key] === 'string' && !isLength(key, styles[key])) {
+            warnOnce(`length:${styles[key]}`, `the length "${styles[key]}" (${key}) has no NitroUI equivalent and is ignored.`)
+            delete styles[key]
+        }
     }
 
     // NitroUI throws on a color it can't parse, such as a CSS keyword
