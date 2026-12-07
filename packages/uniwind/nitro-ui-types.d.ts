@@ -1,3 +1,4 @@
+/// <reference path="./nitro-ui-css.d.ts" />
 import 'nitro-ui-renderer'
 
 declare module 'uniwind' {

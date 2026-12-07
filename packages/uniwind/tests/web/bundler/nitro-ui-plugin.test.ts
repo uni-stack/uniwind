@@ -46,4 +46,19 @@ describe('NitroUI plugin', () => {
         expect(code).toContain(`Uniwind.__reinit(Platform.OS === 'android' ? ${stylesheet(android)} : ${stylesheet(ios)}, [`)
         expect(stylesheet(android)).not.toBe(stylesheet(ios))
     }, 60_000)
+
+    test('writes the types next to the CSS entry unless the app names a file', async () => {
+        const { default: uniwind } = await import('../../../src/bundler/adapters/nitro-ui/nitro-ui')
+        const fromNitroUIConfig = vi.spyOn(UniwindBundlerConfig, 'fromNitroUIConfig')
+        const root = path.resolve('apps/app')
+
+        uniwind({ root, platform: 'ios' }, { cssEntryFile: './src/global.css' })
+        uniwind({ root, platform: 'ios' }, { cssEntryFile: './src/global.css', dtsFile: './types/uniwind.d.ts' })
+
+        expect(fromNitroUIConfig.mock.calls.map(([config]) => config?.dtsFile)).toEqual([
+            path.join('apps', 'app', 'src', 'uniwind-types.d.ts'),
+            path.join('apps', 'app', 'types', 'uniwind.d.ts'),
+        ])
+        fromNitroUIConfig.mockRestore()
+    })
 })

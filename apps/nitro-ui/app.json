@@ -10,7 +10,6 @@
                 "uniwind/nitro-ui",
                 {
                     "cssEntryFile": "./src/global.css",
-                    "dtsFile": "./src/uniwind-types.d.ts",
                     "extraThemes": [
                         "premium"
                     ]

@@ -98,6 +98,7 @@
         "no-types.d.ts",
         "types.d.ts",
         "nitro-ui-types.d.ts",
+        "nitro-ui-css.d.ts",
         "readme.md",
         "LICENSE"
     ],

@@ -39,7 +39,10 @@ const resolvePlatformFile = (source: string, importer: string) => {
 // magic-string is an optional peer dependency that only the NitroUI plugin needs, to compile components
 const loadMagicString = () => {
     try {
-        return createRequire(path.join(dirname, 'index.cjs'))('magic-string') as typeof MagicString
+        const magicString = createRequire(path.join(dirname, 'index.cjs'))('magic-string') as typeof MagicString | { default: typeof MagicString }
+
+        // magic-string 1.x is an ES module, which require() returns as a namespace with the class as its default export
+        return 'default' in magicString ? magicString.default : magicString
     } catch (error) {
         throw new Error('Uniwind: the NitroUI plugin requires magic-string, install it in your app', { cause: error })
     }
@@ -54,7 +57,8 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
     const appConfig = config === undefined ? undefined : {
         ...config,
         cssEntryFile: fromAppRoot(context.root, config.cssEntryFile),
-        dtsFile: fromAppRoot(context.root, config.dtsFile ?? 'uniwind-types.d.ts'),
+        // NitroUI's starter type-checks only src, so the types go next to the CSS entry unless the app says otherwise
+        dtsFile: fromAppRoot(context.root, config.dtsFile ?? path.join(path.dirname(config.cssEntryFile), 'uniwind-types.d.ts')),
     }
     // ios: and android: variants are resolved when the styles are compiled. A build without a platform runs on both,
     // so it compiles the styles for each and picks them at runtime.
