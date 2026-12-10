@@ -70,6 +70,33 @@ test('keeps the configured resolution when it points to this uniwind copy', () =
     expect(resolution).toEqual({ type: 'sourceFile', filePath: internalEntry })
 })
 
+describe('culori', () => {
+    const appCulori: Resolution = { type: 'sourceFile', filePath: join(projectRoot, 'node_modules', 'culori', 'src', 'index.js') }
+    const resolveCulori = (originModulePath: string, platform: string) => {
+        const configuredResolver: CustomResolver = () => appCulori
+        const config = withUniwindConfig({
+            projectRoot,
+            resolver: { resolveRequest: configuredResolver },
+        } as MetroConfig, { cssEntryFile: './global.css' })
+        const context = { originModulePath, resolveRequest: configuredResolver } as CustomResolutionContext
+
+        return config.resolver!.resolveRequest!(context, 'culori', platform)
+    }
+
+    test.each(['ios', 'web'])('resolves the uniwind runtime import to the entry without color spaces on %s', platform => {
+        const culoriEntry = join(dirname(realpathSync(require.resolve('culori/package.json'))), 'src', 'index-fn.js')
+
+        expect(resolveCulori(join(internalRoot, 'src', 'core', 'colorModes.ts'), platform)).toEqual({
+            type: 'sourceFile',
+            filePath: culoriEntry,
+        })
+    })
+
+    test('leaves app culori imports to the configured resolver', () => {
+        expect(resolveCulori(join(projectRoot, 'src', 'App.tsx'), 'ios')).toEqual(appCulori)
+    })
+})
+
 describe('cache stores', () => {
     const cssEntryValue = { output: [{ data: { css: { skipCache: true } } }] }
     const moduleValue = { output: [{ data: { code: 'module' } }] }

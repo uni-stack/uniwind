@@ -1,6 +1,6 @@
-import type { CustomResolutionContext, CustomResolver } from 'metro-resolver'
-import { realpathSync } from 'node:fs'
-import { basename, dirname, sep } from 'node:path'
+import type { CustomResolutionContext, CustomResolver, Resolution } from 'metro-resolver'
+import { existsSync, realpathSync } from 'node:fs'
+import { basename, dirname, join, sep } from 'node:path'
 
 type ResolverConfig = {
     platform: string | null
@@ -37,6 +37,17 @@ export const isInternalOrigin = (originModulePath: string) => {
         return realpathSync(originModulePath).startsWith(internalPathPrefix)
     } catch {
         return false
+    }
+}
+
+export const resolveRuntimeCulori = (originModulePath: string): Resolution | undefined => {
+    try {
+        const culoriPackageJson = require.resolve('culori/package.json', { paths: [dirname(originModulePath)] })
+        const filePath = join(dirname(culoriPackageJson), 'src', 'index-fn.js')
+
+        return existsSync(filePath) ? { type: 'sourceFile', filePath } : undefined
+    } catch {
+        return undefined
     }
 }
 

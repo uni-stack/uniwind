@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import { createServer, type Plugin, type UserConfig } from 'vite'
 import { describe, expect, test, vi } from 'vitest'
@@ -8,6 +9,11 @@ import type { UniwindConfig } from '@/bundler/types'
 const config: UniwindConfig = {
     cssEntryFile: './tests/test.css',
 }
+
+const uniwindRuntimeImporter = path.join(
+    realpathSync(path.resolve(import.meta.dirname, '../..')),
+    'dist/module/core/colorModes.js',
+)
 
 const getPluginConfig = async (plugin: Plugin) => {
     const hook = plugin.config
@@ -138,6 +144,52 @@ describe('Vite adapter', () => {
 
         await expect(runResolveId(plugin, { resolve }, source, importer)).resolves.toBeUndefined()
         expect(resolve).not.toHaveBeenCalled()
+    })
+
+    test('resolves the Uniwind runtime culori import to the entry without color spaces', async () => {
+        const plugin = uniwind(config)
+        const resolved = { id: path.resolve('node_modules/culori/src/index-fn.js') }
+        const resolve = vi.fn().mockResolvedValue(resolved)
+
+        await expect(runResolveId(plugin, { resolve }, 'culori', uniwindRuntimeImporter)).resolves.toBe(resolved)
+        expect(resolve).toHaveBeenCalledWith('culori/fn', uniwindRuntimeImporter, { skipSelf: true })
+    })
+
+    test.each([
+        ['the application', path.resolve('/app/src/App.tsx')],
+        ['a package whose name ends with uniwind', path.resolve('/app/node_modules/my-uniwind/dist/colors.js')],
+    ])('leaves culori imports from %s alone', async (_case, importer) => {
+        const plugin = uniwind(config)
+        const resolve = vi.fn()
+
+        await expect(runResolveId(plugin, { resolve }, 'culori', importer)).resolves.toBeUndefined()
+        expect(resolve).not.toHaveBeenCalled()
+    })
+
+    test('resolves the Uniwind runtime culori import through the Vite plugin pipeline', async () => {
+        const plugin = uniwind(config)
+
+        plugin.buildStart = undefined
+        plugin.generateBundle = undefined
+
+        const server = await createServer({
+            configFile: false,
+            logLevel: 'silent',
+            plugins: [plugin],
+            server: { middlewareMode: true },
+        })
+
+        try {
+            const resolved = await server.pluginContainer.resolveId('culori', uniwindRuntimeImporter)
+            const expected = await server.pluginContainer.resolveId('culori/fn', uniwindRuntimeImporter)
+            const full = await server.pluginContainer.resolveId('culori/require', uniwindRuntimeImporter)
+
+            expect(expected?.id).toMatch(/culori/)
+            expect(resolved?.id).toBe(expected?.id)
+            expect(resolved?.id).not.toBe(full?.id)
+        } finally {
+            await server.close()
+        }
     })
 
     test('preserves ordered stylesheet resolution before React Native Web delegation', async () => {

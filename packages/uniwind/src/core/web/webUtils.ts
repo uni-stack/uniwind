@@ -1,4 +1,7 @@
 import { formatHex, formatHex8, parse } from 'culori'
+import { registerCSSColorModes } from '../colorModes'
+
+registerCSSColorModes()
 
 export const toWebValue = (value: string | number) => typeof value === 'number' ? `${value}px` : value
 

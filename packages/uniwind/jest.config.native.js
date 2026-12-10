@@ -6,7 +6,7 @@ const native = {
     testMatch: ['<rootDir>/tests/native/**/*.test.{ts,tsx}'],
     setupFilesAfterEnv: ['<rootDir>/tests/setup.node.ts', '@testing-library/jest-native/extend-expect', '<rootDir>/tests/setup.native.ts'],
     transformIgnorePatterns: [
-        'node_modules/(?!((jest-)?react-native|@react-native(-community)?)/)',
+        'node_modules/(?!((jest-)?react-native|@react-native(-community)?|culori)/)',
     ],
     moduleNameMapper: {
         '^react-native$': '<rootDir>/../../node_modules/react-native',
