@@ -1,3 +1,5 @@
+import { Logger } from '@/bundler/logger'
+import { UNIWIND_THEME_VARIABLES } from '@/common/consts'
 import type { UniwindBundlerConfig } from '../config'
 import { addMetaToStylesTemplate, ProcessorBuilder, serializeJSObject } from '../css-processor'
 
@@ -5,6 +7,23 @@ export const compileNativeCSS = (bundlerConfig: UniwindBundlerConfig, tailwindCS
     const Processor = new ProcessorBuilder(bundlerConfig)
 
     Processor.transform(tailwindCSS)
+
+    const themes = bundlerConfig.themes.map(theme => [theme, Processor.scopedVars[`${UNIWIND_THEME_VARIABLES}${theme}`] ?? {}] as const)
+    const variables = new Set(themes.flatMap(([, variables]) => Object.keys(variables)))
+
+    for (const variable of variables) {
+        const fallback = Processor.vars[variable]
+
+        if (fallback !== undefined && fallback !== '"unset"') {
+            continue
+        }
+
+        for (const [theme, themeVariables] of themes) {
+            if (!Object.hasOwn(themeVariables, variable)) {
+                Logger.error(`Theme ${theme} is missing variable ${variable}`)
+            }
+        }
+    }
 
     const stylesheet = serializeJSObject(
         addMetaToStylesTemplate(Processor),
