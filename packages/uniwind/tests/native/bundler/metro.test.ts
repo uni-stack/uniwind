@@ -73,7 +73,7 @@ test('keeps the configured resolution when it points to this uniwind copy', () =
 describe('culori', () => {
     const appCulori: Resolution = { type: 'sourceFile', filePath: join(projectRoot, 'node_modules', 'culori', 'src', 'index.js') }
     const resolveCulori = (originModulePath: string, platform: string) => {
-        const configuredResolver = jest.fn<Resolution, Parameters<CustomResolver>>(() => appCulori)
+        const configuredResolver: CustomResolver = () => appCulori
         const config = withUniwindConfig({
             projectRoot,
             resolver: { resolveRequest: configuredResolver },

@@ -33,7 +33,7 @@ describe('CSS color modes', () => {
         ['hsla(120, 100%, 50%, 0.3)', '#00ff004d'],
         ['oklch(0.623 0.214 259.815)', '#2b7fff'],
     ])('createVarGetter normalizes %s', (value, expected) => {
-        expect(createVarGetter(value)()).toBe(expected)
+        expect(createVarGetter(value)({})).toBe(expected)
     })
 
     test('colorMix mixes colors from different spaces', () => {
