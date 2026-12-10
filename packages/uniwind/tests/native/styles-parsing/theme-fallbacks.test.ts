@@ -7,6 +7,10 @@ test.each(
     [
         [':root, :host { --color-surface: white; }', false],
         [':root { --color-surface: unset; }', true],
+        ['@media ios { :root { --color-surface: white; } }', false],
+        ['@media native { :root { --color-surface: white; } }', false],
+        ['@media android { :root { --color-surface: white; } }', true],
+        ['@media native { :root { --color-surface: white; } } @media ios { :root { --color-surface: unset; } }', true],
         ['', true],
     ] as const,
 )('checks the global fallback for a dark-only variable with %s', (globalCSS, missing) => {

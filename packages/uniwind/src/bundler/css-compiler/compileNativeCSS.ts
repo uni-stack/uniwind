@@ -1,5 +1,5 @@
 import { Logger } from '@/bundler/logger'
-import { UNIWIND_THEME_VARIABLES } from '@/common/consts'
+import { Platform, UNIWIND_PLATFORM_VARIABLES, UNIWIND_THEME_VARIABLES } from '@/common/consts'
 import type { UniwindBundlerConfig } from '../config'
 import { addMetaToStylesTemplate, ProcessorBuilder, serializeJSObject } from '../css-processor'
 
@@ -10,9 +10,16 @@ export const compileNativeCSS = (bundlerConfig: UniwindBundlerConfig, tailwindCS
 
     const themes = bundlerConfig.themes.map(theme => [theme, Processor.scopedVars[`${UNIWIND_THEME_VARIABLES}${theme}`] ?? {}] as const)
     const variables = new Set(themes.flatMap(([, variables]) => Object.keys(variables)))
+    const { platform } = bundlerConfig
+    const commonPlatform = platform === Platform.AndroidTV || platform === Platform.AppleTV ? Platform.TV : Platform.Native
+    const defaults = {
+        ...Processor.vars,
+        ...Processor.scopedVars[`${UNIWIND_PLATFORM_VARIABLES}${commonPlatform}`],
+        ...Processor.scopedVars[`${UNIWIND_PLATFORM_VARIABLES}${platform}`],
+    }
 
     for (const variable of variables) {
-        const fallback = Processor.vars[variable]
+        const fallback = defaults[variable]
 
         if (fallback !== undefined && fallback !== '"unset"') {
             continue
