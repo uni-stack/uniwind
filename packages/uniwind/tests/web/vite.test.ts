@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import { createServer, type Plugin, type UserConfig } from 'vite'
 import { describe, expect, test, vi } from 'vitest'
@@ -8,6 +9,11 @@ import type { UniwindConfig } from '@/bundler/types'
 const config: UniwindConfig = {
     cssEntryFile: './tests/test.css',
 }
+
+const uniwindRuntimeImporter = path.join(
+    realpathSync(path.resolve(import.meta.dirname, '../..')),
+    'dist/module/core/colorModes.js',
+)
 
 const getPluginConfig = async (plugin: Plugin) => {
     const hook = plugin.config
@@ -142,19 +148,21 @@ describe('Vite adapter', () => {
 
     test('resolves the Uniwind runtime culori import to the entry without color spaces', async () => {
         const plugin = uniwind(config)
-        const importer = path.resolve('node_modules/uniwind/dist/module/core/colorModes.js')
         const resolved = { id: path.resolve('node_modules/culori/src/index-fn.js') }
         const resolve = vi.fn().mockResolvedValue(resolved)
 
-        await expect(runResolveId(plugin, { resolve }, 'culori', importer)).resolves.toBe(resolved)
-        expect(resolve).toHaveBeenCalledWith('culori/fn', importer, { skipSelf: true })
+        await expect(runResolveId(plugin, { resolve }, 'culori', uniwindRuntimeImporter)).resolves.toBe(resolved)
+        expect(resolve).toHaveBeenCalledWith('culori/fn', uniwindRuntimeImporter, { skipSelf: true })
     })
 
-    test('leaves application culori imports alone', async () => {
+    test.each([
+        ['the application', path.resolve('/app/src/App.tsx')],
+        ['a package whose name ends with uniwind', path.resolve('/app/node_modules/my-uniwind/dist/colors.js')],
+    ])('leaves culori imports from %s alone', async (_case, importer) => {
         const plugin = uniwind(config)
         const resolve = vi.fn()
 
-        await expect(runResolveId(plugin, { resolve }, 'culori', path.resolve('src/App.tsx'))).resolves.toBeUndefined()
+        await expect(runResolveId(plugin, { resolve }, 'culori', importer)).resolves.toBeUndefined()
         expect(resolve).not.toHaveBeenCalled()
     })
 
@@ -172,10 +180,13 @@ describe('Vite adapter', () => {
         })
 
         try {
-            const importer = path.resolve('node_modules/uniwind/dist/module/core/colorModes.js')
-            const resolved = await server.pluginContainer.resolveId('culori', importer)
+            const resolved = await server.pluginContainer.resolveId('culori', uniwindRuntimeImporter)
+            const expected = await server.pluginContainer.resolveId('culori/fn', uniwindRuntimeImporter)
+            const full = await server.pluginContainer.resolveId('culori/require', uniwindRuntimeImporter)
 
-            expect(resolved?.id).toMatch(/culori\/src\/index-fn\.js(\?|$)/)
+            expect(expected?.id).toMatch(/culori/)
+            expect(resolved?.id).toBe(expected?.id)
+            expect(resolved?.id).not.toBe(full?.id)
         } finally {
             await server.close()
         }

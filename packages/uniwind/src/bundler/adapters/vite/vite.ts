@@ -1,4 +1,5 @@
 import { normalizePath } from '@tailwindcss/node'
+import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'path'
 import type { PluginContext } from 'rollup'
@@ -21,6 +22,32 @@ const require = createRequire(import.meta.url)
 const viteVersion = require('vite/package.json').version as string
 
 const isVite8 = Number(viteVersion.split('.')[0]) >= 8
+
+const getUniwindDistPath = () => {
+    try {
+        return `${normalizePath(path.dirname(realpathSync(require.resolve('uniwind/package.json'))))}/dist/`
+    } catch {
+        return undefined
+    }
+}
+
+const uniwindDistPath = getUniwindDistPath()
+
+const isUniwindRuntimeImporter = (importer: string) => {
+    if (uniwindDistPath === undefined) {
+        return false
+    }
+
+    if (normalizePath(importer).startsWith(uniwindDistPath)) {
+        return true
+    }
+
+    try {
+        return normalizePath(realpathSync(importer.split('?')[0]!)).startsWith(uniwindDistPath)
+    } catch {
+        return false
+    }
+}
 
 type EsbuildResolveArgs = {
     path: string
@@ -113,7 +140,7 @@ export const uniwind = (config: UniwindConfig): Plugin => {
                 return resolvedStyleSheet
             }
 
-            if (source === 'culori' && importer !== undefined && normalizePath(importer).includes('uniwind/dist')) {
+            if (source === 'culori' && importer !== undefined && isUniwindRuntimeImporter(importer)) {
                 return this.resolve('culori/fn', importer, { skipSelf: true })
             }
 
