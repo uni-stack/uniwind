@@ -140,6 +140,47 @@ describe('Vite adapter', () => {
         expect(resolve).not.toHaveBeenCalled()
     })
 
+    test('resolves the Uniwind runtime culori import to the entry without color spaces', async () => {
+        const plugin = uniwind(config)
+        const importer = path.resolve('node_modules/uniwind/dist/module/core/colorModes.js')
+        const resolved = { id: path.resolve('node_modules/culori/src/index-fn.js') }
+        const resolve = vi.fn().mockResolvedValue(resolved)
+
+        await expect(runResolveId(plugin, { resolve }, 'culori', importer)).resolves.toBe(resolved)
+        expect(resolve).toHaveBeenCalledWith('culori/fn', importer, { skipSelf: true })
+    })
+
+    test('leaves application culori imports alone', async () => {
+        const plugin = uniwind(config)
+        const resolve = vi.fn()
+
+        await expect(runResolveId(plugin, { resolve }, 'culori', path.resolve('src/App.tsx'))).resolves.toBeUndefined()
+        expect(resolve).not.toHaveBeenCalled()
+    })
+
+    test('resolves the Uniwind runtime culori import through the Vite plugin pipeline', async () => {
+        const plugin = uniwind(config)
+
+        plugin.buildStart = undefined
+        plugin.generateBundle = undefined
+
+        const server = await createServer({
+            configFile: false,
+            logLevel: 'silent',
+            plugins: [plugin],
+            server: { middlewareMode: true },
+        })
+
+        try {
+            const importer = path.resolve('node_modules/uniwind/dist/module/core/colorModes.js')
+            const resolved = await server.pluginContainer.resolveId('culori', importer)
+
+            expect(resolved?.id).toMatch(/culori\/src\/index-fn\.js(\?|$)/)
+        } finally {
+            await server.close()
+        }
+    })
+
     test('preserves ordered stylesheet resolution before React Native Web delegation', async () => {
         const plugin = uniwind(config)
         const importer = path.resolve(

@@ -130,11 +130,13 @@ Metro integration:
 - On native, `react-native` resolves to `src/components/index.ts`, which defines lazy getters for the Uniwind wrappers and forwards every other key of the real `react-native` module through lazy getters, so new React Native or out-of-tree platform exports pass through without a hand-written list.
 - On web, imports originating inside React Native Web keep their original components, preventing cycles through Uniwind wrappers. Animated component imports still receive wrappers, matching the native resolver, and the internal `createOrderedCSSStyleSheet` override remains active. Application and third-party component imports still resolve to styled wrappers.
 - `uniwind` and `uniwind/*` requests resolve from `<projectRoot>/package.json`, so every importer gets the app's copy. If the configured resolver returns a source file outside this package (e.g. Expo autolinking resolution picks a hoisted public `uniwind` while Pro is installed under an alias such as `"uniwind": "npm:uniwind-pro"`), the request is resolved again with Metro's default `metro-resolver`.
+- `culori` requests from inside this package resolve by file path to culori's `src/index-fn.js`, which registers no color spaces, so tree shaking can drop the ones CSS cannot express. The runtime registers the CSS Color 4 spaces itself (`src/core/colorModes.ts`). Runtime code imports plain `culori`, never `culori/fn`: that subpath is ESM-only and needs package exports, which would break app Jest setups and Metro without exports. Jest, Node, and other bundlers get culori's main entry with every space registered.
 
 Vite integration:
 
 - `uniwind(config)` returns a pre-Vite plugin.
 - Vite aliases `react-native` to Uniwind web components, except imports from Uniwind internals resolve back to `react-native-web`.
+- `culori` imports from Uniwind internals resolve to `culori/fn`, as in the Metro resolver.
 - Vite replaces RNW `createOrderedCSSStyleSheet` with Uniwind's ordered stylesheet implementation.
 - Vite uses Lightning CSS with `UniwindCSSVisitor`.
 - Vite generates artifacts on `buildStart` and `generateBundle`.

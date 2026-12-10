@@ -113,6 +113,10 @@ export const uniwind = (config: UniwindConfig): Plugin => {
                 return resolvedStyleSheet
             }
 
+            if (source === 'culori' && importer !== undefined && normalizePath(importer).includes('uniwind/dist')) {
+                return this.resolve('culori/fn', importer, { skipSelf: true })
+            }
+
             if (
                 isVite8
                 && normalizePath(source) === normalizePath(componentPath)

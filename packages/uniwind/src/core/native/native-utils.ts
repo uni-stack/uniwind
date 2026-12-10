@@ -1,8 +1,11 @@
 import { formatHex, formatHex8, interpolate, parse } from 'culori'
 import { Appearance, Platform } from 'react-native'
 import { ColorScheme, Platform as UniwindPlatform } from '../../common/consts'
+import { registerCSSColorModes } from '../colorModes'
 import { isReactNativeAtLeast } from '../reactNativeVersion'
 import type { CSSVariables, ThemeName, Var, Vars } from '../types'
+
+registerCSSColorModes()
 
 const scopedVarsCache = new WeakMap<CSSVariables, Vars>()
 
