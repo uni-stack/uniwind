@@ -1,4 +1,3 @@
-import { Logger } from '@/bundler/logger'
 import { compile } from '@tailwindcss/node'
 import fs from 'fs'
 import { transform } from 'lightningcss'
@@ -29,8 +28,7 @@ const stripTailwindImportOptions = (css: string) =>
     css.replace(importRuleRegex, rule => rule.replace(importOptionRegex, (_, kept?: string) => kept ?? ''))
 
 export const generateCSSForThemes = async (themes: Array<string>, input: string) => {
-    // css generation
-    const themesVariables = Object.fromEntries(themes.map(theme => [theme, new Set<string>()]))
+    const variables = new Set<string>()
 
     const findVariantsRec = async (cssPath: string) => {
         const css = readFileSafe(cssPath)
@@ -51,16 +49,14 @@ export const generateCSSForThemes = async (themes: Array<string>, input: string)
                         if (
                             firstPrelude?.type !== 'token'
                             || firstPrelude.value.type !== 'ident'
-                            || !themes.includes(firstPrelude.value.value)
+                            || firstPrelude.value.value !== themes[0]
                         ) {
                             return
                         }
 
-                        const theme = firstPrelude.value.value
-
                         rule.value.block?.forEach(block => {
                             if (block.type === 'dashed-ident') {
-                                themesVariables[theme]?.add(block.value)
+                                variables.add(block.value)
                             }
                         })
                     }
@@ -107,30 +103,11 @@ export const generateCSSForThemes = async (themes: Array<string>, input: string)
 
     await findVariantsRec(input)
 
-    // Check if all themes have the same variables
-    let hasErrors = false as boolean
-    const hasVariables = Object.values(themesVariables).some(variables => variables.size > 0)
-
-    Object.values(themesVariables).forEach(variables => {
-        Object.entries(themesVariables).forEach(([checkedTheme, checkedVariables]) => {
-            variables.forEach(variable => {
-                if (!checkedVariables.has(variable)) {
-                    Logger.error(`Theme ${checkedTheme} is missing variable ${variable}`)
-                    hasErrors = true
-                }
-            })
-        })
-    })
-
-    if (hasErrors) {
-        Logger.error('All themes must have the same variables')
-    }
-
-    const variablesCSS = hasVariables
+    const variablesCSS = variables.size > 0
         ? [
             '',
-            '@theme {',
-            ...Array.from(Object.values(themesVariables).at(0) ?? []).map(variable => `    ${variable}: unset;`),
+            '@theme default reference {',
+            ...Array.from(variables, variable => `    ${variable}: unset;`),
             '}',
         ]
         : []
