@@ -1,5 +1,8 @@
 import { formatHex, formatHex8, interpolate, parse } from 'culori'
+import { registerCSSColorModes } from '../colorModes'
 import type { CSSVariables, ThemeName, Var, Vars } from '../types'
+
+registerCSSColorModes()
 
 const scopedVarsCache = new WeakMap<CSSVariables, Vars>()
 

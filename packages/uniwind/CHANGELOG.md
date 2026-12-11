@@ -1,4 +1,17 @@
-## What's Changed in 1.14.0
+## What's Changed in 1.14.1
+
+
+
+### 🐛 Bug Fixes
+* fix(bundler): keep the Metro cache stores set by Expo or the project by @imranbarbhuiya in [#783](https://github.com/uni-stack/uniwind/pull/783)
+* fix: reset class parser state before sibling rules by @Brentlok in [#781](https://github.com/uni-stack/uniwind/pull/781)
+* fix: preserve config type in withUniwindConfig by @Brentlok in [#780](https://github.com/uni-stack/uniwind/pull/780)
+* fix: extraThemes web bundling on windows os by @Brentlok in [#777](https://github.com/uni-stack/uniwind/pull/777)
+
+
+### New Contributors
+* @imranbarbhuiya made their first contribution in [#783](https://github.com/uni-stack/uniwind/pull/783)
+**Full Changelog**: https://github.com/uni-stack/uniwind/compare/v1.14.0...v1.14.1## What's Changed in 1.14.0
 
 
 

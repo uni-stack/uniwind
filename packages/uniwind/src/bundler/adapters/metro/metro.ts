@@ -7,7 +7,7 @@ import type { CustomResolver } from 'metro-resolver'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { patchMetroGraphToIncludeCssInLazyGraphs, patchMetroGraphToSupportUncachedModules, skipUncachedModulesInCacheStores } from './patches'
-import { isInternalOrigin, nativeResolver, webResolver } from './resolvers'
+import { isInternalOrigin, nativeResolver, resolveRuntimeCulori, webResolver } from './resolvers'
 
 const isUniwindRequest = (moduleName: string) => moduleName === 'uniwind' || moduleName.startsWith('uniwind/')
 
@@ -69,6 +69,14 @@ export const withUniwindConfig = <T extends MetroConfig>(
                         }
 
                         return resolution
+                    }
+
+                    if (nextModuleName === 'culori' && isInternalOrigin(nextContext.originModulePath)) {
+                        const culoriResolution = resolveRuntimeCulori(nextContext.originModulePath)
+
+                        if (culoriResolution !== undefined) {
+                            return culoriResolution
+                        }
                     }
 
                     return baseResolver(nextContext, nextModuleName, nextPlatform)
