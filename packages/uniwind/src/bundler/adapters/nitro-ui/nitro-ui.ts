@@ -18,6 +18,7 @@ type NitroUIBundlerContext = {
 type PluginContext = {
     addWatchFile: (id: string) => void
     parse: (code: string, options: { lang: 'js' | 'jsx' | 'ts' | 'tsx'; preserveParens?: boolean }) => any
+    resolve: (source: string, importer: string, options: { skipSelf: boolean }) => Promise<unknown>
 }
 
 const dirname = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname
@@ -75,9 +76,14 @@ export default function uniwind(context: NitroUIBundlerContext, config: UniwindM
 
     return {
         name: 'uniwind',
-        resolveId: (source: string, importer: string | undefined) => {
+        resolveId(this: PluginContext, source: string, importer: string | undefined) {
             if (source === 'uniwind') {
                 return entryModuleId
+            }
+
+            // culori/fn registers no color spaces, so only the CSS ones Uniwind registers are bundled (core/colorModes.ts)
+            if (source === 'culori' && importer?.startsWith(sourceDirectory)) {
+                return this.resolve('culori/fn', importer, { skipSelf: true })
             }
 
             // Code outside Uniwind gets components that accept className, as Metro does for react-native
