@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import fs, { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
-import { isImportedStylesheet } from '../../../src/bundler/adapters/metro/transformer'
+import { runInNewContext } from 'node:vm'
+import { isImportedStylesheet, transform } from '../../../src/bundler/adapters/metro/transformer'
 import { UniwindBundlerConfig } from '../../../src/bundler/config'
 import { compileTailwind } from '../../../src/bundler/css-compiler/compileTailwind'
 
@@ -83,4 +84,54 @@ test.each([
 
     expect(output).toContain('Uniwind.__reinit(() => ({}), ')
     expect(output).toContain('warm')
+})
+
+test.each(['ios', 'android', 'web'])('the %s CSS entry self-accepts only for native development', async platform => {
+    writeFiles({
+        'global.css': '@import "./tokens.css";\n.example { color: red; }',
+        'tokens.css': '@theme { --color-token: #333333; }',
+    })
+    const realpath = fs.realpathSync
+    const artifact = join(process.cwd(), 'src/bundler/uniwind.css')
+    const realpathSpy = jest.spyOn(fs, 'realpathSync').mockImplementation(
+        ((path: Parameters<typeof realpath>[0]) => String(path) === artifact ? artifact : realpath(path)) as typeof realpath,
+    )
+    const generateArtifacts = jest.spyOn(UniwindBundlerConfig.prototype, 'generateArtifacts').mockResolvedValue(undefined)
+    const worker = require('metro-transform-worker') as { transform: jest.Mock }
+    worker.transform.mockImplementation(async (_config: unknown, _projectRoot: string, _filePath: string, data: Buffer) => ({
+        source: data.toString(),
+        output: [{ data: {} }],
+    }))
+    const config = { uniwind: { cssEntryFile: relative(process.cwd(), join(root, 'global.css')) } } as Parameters<typeof transform>[0]
+    const run = async (dev: boolean) => {
+        const options = { type: 'module', platform, dev } as Parameters<typeof transform>[4]
+        return transform(config, root, 'global.css', Buffer.from(''), options) as Promise<{ source: string }>
+    }
+
+    try {
+        const dev = await run(true)
+        const production = await run(false)
+        if (platform === 'web') {
+            expect(dev.source).toBe(production.source)
+            expect(dev.source).not.toContain('module.hot.accept()')
+        } else {
+            expect(dev.source).toContain('require("./tokens.css");')
+            expect(dev.source).toContain('Uniwind.__reinit(')
+            expect(dev.source).toContain('if (typeof module !== \'undefined\' && module.hot) { module.hot.accept(); }')
+            const accept = jest.fn()
+            const reinit = jest.fn()
+            const context = { module: { hot: { accept } }, require: (id: string) => id === 'uniwind' ? { Uniwind: { __reinit: reinit } } : {} }
+            runInNewContext(`(function () { ${dev.source} })()`, context)
+            runInNewContext(`(function () { ${dev.source} })()`, context)
+            expect(accept).toHaveBeenCalledTimes(2)
+            expect(reinit).toHaveBeenCalledTimes(2)
+            expect(production.source).toContain('Uniwind.__reinit(')
+            expect(production.source).not.toContain('module.hot.accept()')
+            expect(production.source).not.toContain('require("./tokens.css");')
+        }
+    } finally {
+        generateArtifacts.mockRestore()
+        realpathSpy.mockRestore()
+        worker.transform.mockImplementation(async (_config: unknown, _projectRoot: string, _filePath: string, data: Buffer) => data.toString())
+    }
 })
