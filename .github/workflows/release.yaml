@@ -116,7 +116,7 @@ jobs:
           HUSKY: '0'
 
       - name: Close pending release issues
-        if: ${{ inputs.dry_run == false }}
+        if: ${{ inputs.dry_run == false && inputs.pre_release == '' }}
         working-directory: packages/uniwind
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
