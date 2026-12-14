@@ -133,6 +133,8 @@ const { display } = useResolveClassNames('hidden md:flex')
 {display !== 'none' && <View>{children}</View>}
 ```
 
+Unlike `hidden`, conditional rendering unmounts the subtree, so its local state (text in an input, scroll position) resets when it shows again. Move state that must survive into a parent above the condition.
+
 Don't swap `hidden` for `opacity-0`: the view disappears but keeps its space in the layout.
 
 ## 6. Safe area
