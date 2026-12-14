@@ -122,6 +122,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="$(node -p "require('./package.json').version")"
+
+          # Pending issues stay open until a stable release ships their fix
+          case "$VERSION" in
+            *-*)
+              echo "v$VERSION is a prerelease, keeping pending-release issues open"
+              exit 0
+              ;;
+          esac
+
           TAG="v$VERSION"
           RELEASE_URL="$(gh release view "$TAG" --json url --jq .url)"
 
