@@ -36,7 +36,7 @@ export const nitroUIHost: UniwindHost = {
         Appearance.addOnColorSchemeChangedListener(colorScheme => listener(colorScheme as ColorScheme))
     },
     // Native UI (tab bar, status bar, keyboard) should follow the theme through Appearance.setColorScheme, but we can't
-    // call it until NitroUI ships a fix: on Android (NitroUI 0.4.0) it recreates the Activity, which freezes the app
+    // call it until NitroUI ships a fix: on Android (NitroUI 0.6) it recreates the Activity, which freezes the app
     // for about 1.5 s on every theme switch. Once a NitroUI release switches the scheme without recreating the Activity,
     // call Appearance.setColorScheme(colorScheme ?? 'auto') here again, restore the development reset in index.ts and
     // the color scheme harness test.

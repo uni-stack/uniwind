@@ -135,7 +135,6 @@ const nitroStyleKeys = new Set([
     'scale',
     'scaleX',
     'scaleY',
-    'scaleZ',
     'rotate',
     'borderColor',
     'background',
@@ -155,6 +154,7 @@ const defaultValues: Record<string, Set<unknown>> = {
     letterSpacing: new Set([0]),
     zIndex: new Set([0, 'auto']),
     transform: new Set(['none']),
+    scaleZ: new Set([1, '100%']),
 }
 
 const warned = new Set<string>()

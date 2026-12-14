@@ -13,17 +13,17 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "nitro-ui-cli": "0.4.0",
-        "nitro-ui-core": "0.4.0",
-        "nitro-ui-glass": "0.4.0",
-        "nitro-ui-navigation": "0.4.0",
-        "nitro-ui-renderer": "0.4.0",
+        "nitro-ui-cli": "0.6.1",
+        "nitro-ui-core": "0.6.1",
+        "nitro-ui-glass": "0.6.1",
+        "nitro-ui-navigation": "0.6.1",
+        "nitro-ui-renderer": "0.6.1",
         "react": "catalog:",
         "uniwind": "workspace:*"
     },
     "devDependencies": {
         "@types/react": "catalog:",
-        "nitro-ui-harness": "0.4.0",
+        "nitro-ui-harness": "0.6.1",
         "typescript": "7.0.2"
     }
 }

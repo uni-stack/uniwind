@@ -376,6 +376,19 @@ const withFrame = (setters: object) =>
 
 export const ViewType = register('UniwindView', () => Application.createView(), withFrame({}))
 
+type TextInteraction = { explicit: boolean | undefined; hasGestures: boolean }
+
+const textInteractions = new WeakMap<NativeView, TextInteraction>()
+
+// As in NitroUI's Text: a label takes touches only with user interaction enabled, which gestures enable
+// unless an explicit isUserInteractionEnabled says otherwise, in whichever order the two props are applied
+const updateTextInteraction = (view: NativeView, change: Partial<TextInteraction>) => {
+    const next = { ...textInteractions.get(view) ?? { explicit: undefined, hasGestures: false }, ...change }
+
+    textInteractions.set(view, next)
+    view.isUserInteractionEnabled = next.explicit ?? next.hasGestures
+}
+
 // Text takes its content as `text`, as NitroUI treats string children as content only for its own Text
 export const TextType = register(
     'UniwindText',
@@ -398,9 +411,11 @@ export const TextType = register(
         ellipsizeMode: (view: NativeView, value: unknown) => {
             view.ellipsizeMode = value ?? 'tail'
         },
+        isUserInteractionEnabled: (view: NativeView, value: unknown) => {
+            updateTextInteraction(view, { explicit: value as boolean | undefined })
+        },
         gestureRecognizers: (view: NativeView, value: unknown) => {
-            // a label takes touches only when it is asked to
-            view.isUserInteractionEnabled = value !== undefined && value !== null
+            updateTextInteraction(view, { hasGestures: Array.isArray(value) && value.length > 0 })
             viewPropsSetters.gestureRecognizers?.(view as never, value as never)
         },
     }),

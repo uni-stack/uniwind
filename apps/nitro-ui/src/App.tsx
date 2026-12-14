@@ -1,7 +1,7 @@
 import {
-    createListDataSource,
     Image,
     List,
+    ListDataSource,
     MaskedView,
     NativeMaskedView,
     ScrollView,
@@ -305,7 +305,7 @@ const examples: Array<Example> = [
 
 function ExampleList({ className }: { className: string }) {
     const dataSource = useMemo(() => {
-        const source = createListDataSource<{ row: string }>()
+        const source = new ListDataSource<{ row: string }>()
         source.replaceData(['Row one', 'Row two', 'Row three', 'Row four'].map(label => ({ type: 'row', key: label, data: label })))
         return source
     }, [])
