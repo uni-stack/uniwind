@@ -1,7 +1,4 @@
-import {
-    ScrollViewProps as ScrollViewPropsBase,
-    VirtualizedListProps,
-} from 'react-native'
+import { ScrollViewProps as ScrollViewPropsBase } from 'react-native'
 
 declare module '@react-native/virtualized-lists' {
     export interface VirtualizedListWithoutRenderItemProps<ItemT> extends ScrollViewPropsBase {
@@ -11,14 +8,14 @@ declare module '@react-native/virtualized-lists' {
 }
 
 declare module 'react-native' {
-    interface FlatListProps<ItemT> extends VirtualizedListProps<ItemT> {
+    interface FlatListProps<ItemT> {
         columnWrapperClassName?: string
         contentContainerClassName?: string
         ListFooterComponentClassName?: string
         ListHeaderComponentClassName?: string
     }
 
-    interface ImageBackgroundProps extends ImagePropsBase {
+    interface ImageBackgroundProps {
         imageClassName?: string
         tintColorClassName?: string
     }
@@ -32,11 +29,11 @@ declare module 'react-native' {
         className?: string
     }
 
-    interface KeyboardAvoidingViewProps extends ViewProps {
+    interface KeyboardAvoidingViewProps {
         contentContainerClassName?: string
     }
 
-    interface ScrollViewProps extends ViewProps, ScrollViewPropsBase {
+    interface ScrollViewProps {
         contentContainerClassName?: string
         endFillColorClassName?: string
         /** Only applies to VirtualizedList; declared here for React Native's generated VirtualizedListProps. */
@@ -45,7 +42,7 @@ declare module 'react-native' {
         ListHeaderComponentClassName?: string
     }
 
-    interface SectionListProps<ItemT> extends VirtualizedListProps<ItemT> {
+    interface SectionListProps<ItemT> {
         contentContainerClassName?: string
         ListFooterComponentClassName?: string
         ListHeaderComponentClassName?: string
