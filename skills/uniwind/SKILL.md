@@ -68,3 +68,5 @@ Read only relevant bundled reference files under `references/` after identifying
 ## Related Skills
 
 NativeWind migration is intentionally separate. Use the `migrate-nativewind-to-uniwind` skill when the user wants to migrate from NativeWind.
+
+Use the `uniwind-react-native-to-nitro-ui-migration` skill when the user wants to move a React Native + Uniwind app's styling to NitroUI.
