@@ -91,13 +91,15 @@ Classes NitroUI can't draw (they're also logged at runtime). `basis-auto` matche
 
 ```
 \b(focus|disabled|rtl|ltr):
-(^|[\s"'`:])(hidden|invisible|italic|underline|line-through|uppercase|lowercase|capitalize|border-dashed|border-dotted)\b
+(^|[[:space:]"'`:])(hidden|invisible|italic|underline|line-through|uppercase|lowercase|capitalize|border-dashed|border-dotted)\b
 \b(z|tracking|skew-[xy]|basis|content|brightness)-
 \b(blur|grayscale)\b
 \boverflow-(auto|scroll)\b
 \bborder-[trblxyse]\b
 \bfont-(sans|serif|mono)\b
 \bplatform-color\(
+\bpointer-events-none\b
+-\[calc\(
 ```
 
 Classes that work only on one component (check which component each is on):

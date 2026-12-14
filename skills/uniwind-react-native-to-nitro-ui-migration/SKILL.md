@@ -32,13 +32,13 @@ So migrate in two passes: search the source for the known gaps first ([reference
 
 - A NitroUI app to migrate into, on NitroUI 0.6.x (`nitro-ui-core` and `nitro-ui-renderer` `^0.6.0`) with React 19. Each NitroUI minor release needs a Uniwind release checked against it, so don't move to a newer NitroUI minor than Uniwind's peer range allows. If there is no NitroUI app yet, create one or follow NitroUI's migration skill first.
 - The source app on Uniwind with Tailwind CSS v4. From NativeWind, run the `migrate-nativewind-to-uniwind` skill first.
-- A Uniwind version that ships the `uniwind/nitro-ui` export.
+- A Uniwind build that ships the `uniwind/nitro-ui` export. NitroUI support is not in a published Uniwind release yet, so a plain install of `uniwind` doesn't have it. Check that the installed `uniwind/package.json` lists `./nitro-ui` under `exports`. If it doesn't, stop and tell the user they need a Uniwind build with NitroUI support.
 
 ## Workflow
 
 ### Step 1: Install and register the plugin
 
-Install `uniwind` and `tailwindcss` in the NitroUI app. Then add the plugin to `bundler.plugins` in `app.json`, with the options you had in `withUniwindConfig`:
+Install `tailwindcss` and a Uniwind build with NitroUI support (see Prerequisites) in the NitroUI app. Then add the plugin to `bundler.plugins` in `app.json`, with the options you had in `withUniwindConfig`:
 
 ```json
 {
@@ -66,7 +66,7 @@ Then delete what only existed for React Native:
 
 ### Step 2: Move the CSS entry and the themes
 
-Copy the CSS entry (`global.css`) and everything it imports into the NitroUI app, unchanged: `@import 'tailwindcss'; @import 'uniwind';`, `@theme`, `@layer theme` with `@variant light` / `dark` / custom themes, `@utility`, custom CSS. Tailwind scans the files under the CSS entry's folder, as on Metro, so put the entry where it sees every file with class names (usually `src/`).
+Copy the CSS entry (`global.css`) and everything it imports into the NitroUI app, unchanged: `@import 'tailwindcss'; @import 'uniwind';`, `@theme`, `@layer theme` with `@variant light` / `dark` / custom themes, `@utility`, custom CSS. If the entry moves to another folder, rebase its relative paths (`@source`, `@import` of local files), which resolve from the CSS file. Tailwind scans the files under the CSS entry's folder, as on Metro, so put the entry where it sees every file with class names (usually `src/`).
 
 Import the CSS entry once before the first render, for example at the top of `src/App.tsx` (`import './global.css'`). Keep NitroUI's `registerApp(App)` entry: the plugin redirects `nitro-ui-renderer` to Uniwind's components, and its `registerApp` and `renderRoot` track the window size and the safe area for Uniwind.
 

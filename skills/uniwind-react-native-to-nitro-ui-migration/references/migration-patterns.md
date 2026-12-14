@@ -99,14 +99,14 @@ const Button = ({ label, onPress }: { label: string; onPress: () => void }) => {
 
 ## 4. `focus:` and `disabled:`
 
-These variants never match on NitroUI. `disabled:` becomes a condition in the class string:
+These variants never match on NitroUI. `disabled:` becomes a condition in the class string, and `isUserInteractionEnabled` turns off the touches that `Pressable`'s `disabled` blocked, so a tap recognizer can't call `onPress`:
 
 ```tsx
 // before
 <Pressable disabled={isDisabled} className="bg-primary disabled:opacity-50" />
 
 // after
-<View className={isDisabled ? 'bg-primary opacity-50' : 'bg-primary'} />
+<View isUserInteractionEnabled={!isDisabled} className={isDisabled ? 'bg-primary opacity-50' : 'bg-primary'} />
 ```
 
 Keep class strings complete literals, as on React Native, so Tailwind finds them. `focus:` has no replacement: NitroUI's `TextInput` reports no focus changes. Remove the `focus:` classes and tell the user.
@@ -123,7 +123,17 @@ Keep class strings complete literals, as on React Native, so Tailwind finds them
 {isOpen && <View>{children}</View>}
 ```
 
-For a breakpoint (`hidden md:flex`), keep the view and change its size or opacity with breakpoint classes, or render conditionally on a value the component already has.
+For a breakpoint (`hidden md:flex`), render conditionally on whether the breakpoint matches. `useResolveClassNames` resolves the same classes and re-renders when the window size changes:
+
+```tsx
+import { useResolveClassNames } from 'uniwind'
+
+const { display } = useResolveClassNames('hidden md:flex')
+
+{display !== 'none' && <View>{children}</View>}
+```
+
+Don't swap `hidden` for `opacity-0`: the view disappears but keeps its space in the layout.
 
 ## 6. Safe area
 
