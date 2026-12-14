@@ -1,4 +1,52 @@
-## What's Changed in 1.14.1
+## What's Changed in 1.15.0-alpha.0
+
+
+
+### 🚀 Features
+* use nitro components instead of wrappers
+* improve styles parsing for nitro
+* handle tint color and object fit in nitro
+* track orientation and window size
+* support all nitro-ui base components
+* support nitro-ui components
+* bundle css for nitro-ui
+* support nitro ui host
+* separate react native host
+
+
+### 🐛 Bug Fixes
+* fix: throw missing variable error only when there's no fallback by @Brentlok in [#787](https://github.com/uni-stack/uniwind/pull/787)
+* stop forcing NitroUI's color scheme, which recreates the Activity on Android
+* load magic-string 1.x, type the CSS import and put the types where the starter checks them
+* drop layout lengths and corner radii NitroUI can't parse
+* check every color with NitroUI's parser and name the missing plugin at startup
+* stop classes from crashing renders, follow dark mode at launch and build for both platforms
+* additional nitro-ui styles parsing
+
+
+### 🔨 Refactoring
+* compile components with Rolldown's native MagicString instead of magic-string
+
+
+### ⚡ Performance
+* perf: ship only the CSS color spaces of culori at runtime by @jpudysz in [#786](https://github.com/uni-stack/uniwind/pull/786)
+
+
+### 🏠 Chores
+* remove all leftover relations to react native in the core
+* update to nitro-ui 0.3.0
+
+
+### 📦 Other
+* Update nitro-ui to 0.6
+* nitro-ui culori improvements
+* Merge remote-tracking branch 'origin/main' into nitro-ui
+* Merge remote-tracking branch 'origin/main' into nitro-ui
+* Update nitro and remove patches
+* magic-string as peer dependency
+
+
+**Full Changelog**: https://github.com/uni-stack/uniwind/compare/v1.14.1...v1.15.0-alpha.0## What's Changed in 1.14.1
 
 
 
