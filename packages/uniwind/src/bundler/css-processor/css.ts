@@ -360,10 +360,17 @@ export class CSS {
                     }
 
                     const result = this.processValue(value)
-
-                    return acc === '' && typeof result === 'number'
+                    const joined = acc === '' && typeof result === 'number'
                         ? result
                         : acc + result
+
+                    // lightningcss drops the white space after a function, so `calc(45deg * -1) in oklab`
+                    // arrives as [function, ident] and would be joined into `-45degin oklab`
+                    if (this.isFunctionToken(value) && this.needsSpaceBefore(nextValue) && !String(joined).endsWith(' ')) {
+                        return `${joined} `
+                    }
+
+                    return joined
                 }
 
                 return acc + value
@@ -530,6 +537,22 @@ export class CSS {
         return values.every(
             value => typeof value === 'object' && value !== null && 'type' in value && CSS.TRANSFORM_TYPES.has(value.type),
         )
+    }
+
+    private isFunctionToken(value: any) {
+        return typeof value === 'object' && value !== null && ['function', 'var', 'env'].includes(value.type)
+    }
+
+    private needsSpaceBefore(value: any) {
+        if (typeof value !== 'object' || value === null) {
+            return false
+        }
+
+        if (value.type === 'token') {
+            return !['white-space', 'comma', 'delim', 'close-parenthesis'].includes(value.value.type)
+        }
+
+        return true
     }
 
     private isOverflow(value: any): value is { x: OverflowKeyword; y: OverflowKeyword } {

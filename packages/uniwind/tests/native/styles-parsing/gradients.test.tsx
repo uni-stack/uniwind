@@ -120,4 +120,37 @@ describe('Gradients', () => {
             },
         ])
     })
+
+    test('Linear negative angle', () => {
+        const { getStylesFromId } = renderUniwind(
+            <React.Fragment>
+                <View
+                    className="-bg-linear-45 from-red-500 to-green-500"
+                    testID="linear-negative-45"
+                />
+            </React.Fragment>,
+        )
+
+        const linearStyles = getStylesFromId('linear-negative-45')
+        expect(linearStyles.experimental_backgroundImage).toEqual([
+            {
+                colorStops: [
+                    {
+                        color: TW_RED_500,
+                        positions: [
+                            '0%',
+                        ],
+                    },
+                    {
+                        color: TW_GREEN_500,
+                        positions: [
+                            '100%',
+                        ],
+                    },
+                ],
+                type: 'linear-gradient',
+                direction: '-45deg',
+            },
+        ])
+    })
 })
