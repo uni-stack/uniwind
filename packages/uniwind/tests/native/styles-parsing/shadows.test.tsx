@@ -110,4 +110,18 @@ describe('Shadow system', () => {
             NO_SHADOW,
         ].join(', '))
     })
+
+    test('Custom property with a function followed by another value', () => {
+        const { getStylesFromId } = renderUniwind(
+            <React.Fragment>
+                <View className="[--blur:4px] [--s:0_0_var(--blur)_red] [box-shadow:var(--s)]" testID="var" />
+                <View className="[--s:0_0_env(safe-area-inset-top)_red] [box-shadow:var(--s)]" testID="env" />
+                <View className="[--s:0_0_calc(1px_+_2px)_red] [box-shadow:var(--s)]" testID="calc" />
+            </React.Fragment>,
+        )
+
+        expect(getStylesFromId('var').boxShadow).toBe('0px 0px 4px #ff0000')
+        expect(getStylesFromId('env').boxShadow).toBe('0px 0px 21px #ff0000')
+        expect(getStylesFromId('calc').boxShadow).toBe('0px 0px 3px #ff0000')
+    })
 })
