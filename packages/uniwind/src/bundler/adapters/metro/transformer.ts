@@ -107,6 +107,7 @@ export const transform = async (
                 ...importedStylesheetRequires,
                 `const { Uniwind } = require('uniwind');`,
                 `Uniwind.__reinit(rt => ${virtualCode}, ${bundlerConfig.stringifiedThemes}, '${nativeStylesFingerprint}');`,
+                options.dev ? `if (typeof module !== 'undefined' && module.hot) { module.hot.accept(); }` : '',
             ].join(''),
         'utf-8',
     )
