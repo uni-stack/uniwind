@@ -131,5 +131,3 @@ export class UniwindConfigBuilder {
         // noop
     }
 }
-
-export const Uniwind = new UniwindConfigBuilder()
