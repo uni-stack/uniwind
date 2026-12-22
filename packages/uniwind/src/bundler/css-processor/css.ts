@@ -239,7 +239,7 @@ export class CSS {
                         const direction = String(this.processValue(declarationValue.value.direction))
 
                         return [
-                            direction.includes('deg') ? direction : `to ${direction}`,
+                            declarationValue.value.direction.type === 'angle' ? direction : `to ${direction}`,
                             ...declarationValue.value.items.map(item => this.processValue(item)),
                         ].join(', ')
                     }
@@ -252,6 +252,8 @@ export class CSS {
                     ].filter(isDefined).join(' ')
                 case 'side':
                     return declarationValue.side
+                case 'corner':
+                    return `${declarationValue.vertical} ${declarationValue.horizontal}`
                 case 'absolute':
                     if ('value' in declarationValue) {
                         return typeof declarationValue.value === 'string'
